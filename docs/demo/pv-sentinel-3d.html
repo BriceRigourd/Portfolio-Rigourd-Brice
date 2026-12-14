@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+<title>PV-Sentinel — Synoptique 3D (onduleurs &amp; centrale)</title>
+<style>
+  :root {
+    --bg: #050914; --panel: rgba(12, 20, 38, 0.90); --border: rgba(56, 189, 248, 0.26);
+    --text: #e2e8f0; --muted: #94a3b8; --cyan: #38bdf8;
+    --emerald: #22c55e; --amber: #f59e0b; --red: #ef4444; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; display: block; }
+  #viewport:active { cursor: grabbing; }
+
+  .topbar {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .brand h1 { margin: 0; font-size: 0.96rem; letter-spacing: 0.5px; font-weight: 800; }
+  .badge-sec { font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+  select {
+    background: #0f172a; color: var(--text); border: 1px solid var(--cyan); border-radius: 8px;
+    padding: 5px 10px; font-size: 0.82rem; max-width: 360px; outline: none;
+  }
+  .btn-group { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    background: rgba(30, 41, 59, 0.85); color: var(--text); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 7px; padding: 5px 9px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--cyan); color: #fff; }
+  .btn.active { background: rgba(56,189,248,0.22); border-color: var(--cyan); color: #7dd3fc; box-shadow: 0 0 10px rgba(56,189,248,0.25); }
+  .sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+  .left-hud {
+    position: fixed; top: 72px; left: 12px; z-index: 15; width: 256px;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .hud-card {
+    background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; pointer-events: auto;
+  }
+  .hud-title { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 5px; display: flex; justify-content: space-between; font-weight: 700; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .kpi-mini .k { font-size: 0.67rem; color: var(--muted); }
+  .kpi-mini .v { font-size: 0.91rem; font-weight: 700; color: #f8fafc; }
+  .kpi-mini .v.cyan { color: var(--cyan); }
+  .kpi-mini .v.ok { color: var(--emerald); }
+  .kpi-mini .v.amber { color: var(--amber); }
+
+  .legend-row { display: flex; align-items: center; gap: 7px; font-size: 0.73rem; margin: 3px 0; color: #cbd5e1; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+  .inspector {
+    position: fixed; top: 72px; right: 12px; bottom: 78px; width: 396px; z-index: 18;
+    background: var(--panel); backdrop-filter: blur(14px); border: 1px solid var(--border);
+    border-radius: 12px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: -8px 12px 35px rgba(0,0,0,0.5); transition: transform 0.22s ease;
+  }
+  .inspector.collapsed { transform: translateX(420px); }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: rgba(15,23,42,0.75); }
+  .tab {
+    flex: 1; text-align: center; padding: 9px 4px; font-size: 0.73rem; font-weight: 700;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); background: rgba(56,189,248,0.08); }
+  .tab-body { flex: 1; overflow-y: auto; padding: 12px; user-select: text; }
+  .tab-body::-webkit-scrollbar { width: 6px; }
+  .tab-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 3px; }
+
+  .sec-hdr { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--cyan); margin: 12px 0 6px; border-bottom: 1px solid rgba(56,189,248,0.2); padding-bottom: 3px; font-weight: 700; }
+  .sec-hdr:first-child { margin-top: 0; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 0.78rem; padding: 3px 0; border-bottom: 1px dashed rgba(148,163,184,0.12); }
+  .kv .k { color: var(--muted); }
+  .kv .v { color: #f8fafc; font-weight: 600; text-align: right; }
+
+  .pill { padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; display: inline-block; }
+  .pill.OK { background: rgba(34,197,94,0.18); color: #4ade80; }
+  .pill.INFO { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .pill.WARNING { background: rgba(245,158,11,0.2); color: #fde047; }
+  .pill.CRITICAL { background: rgba(239,68,68,0.24); color: #fca5a5; }
+
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 0.71rem; margin-top: 4px; }
+  .mini-table th, .mini-table td { padding: 4px 5px; border-bottom: 1px solid rgba(148,163,184,0.14); text-align: right; }
+  .mini-table th:first-child, .mini-table td:first-child { text-align: left; }
+  .mini-table th { color: var(--muted); }
+
+  .bottombar {
+    position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 20;
+    background: var(--panel); backdrop-filter: blur(12px); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .slider-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; }
+  input[type=range] { flex: 1; accent-color: var(--amber); cursor: pointer; }
+  .month-pills { display: flex; gap: 3px; flex-wrap: wrap; }
+  .mpill {
+    padding: 3px 6px; font-size: 0.7rem; border-radius: 5px; cursor: pointer;
+    background: rgba(30,41,59,0.8); color: var(--muted); border: 1px solid transparent; font-weight: 600;
+  }
+  .mpill.active { background: rgba(245,158,11,0.22); color: #fde047; border-color: var(--amber); }
+
+  #tooltip {
+    position: fixed; z-index: 30; pointer-events: none; display: none;
+    background: rgba(7, 13, 28, 0.96); border: 1px solid var(--cyan); border-radius: 9px;
+    padding: 8px 11px; font-size: 0.75rem; max-width: 285px; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  }
+  #tooltip .tt-title { font-weight: 800; color: var(--cyan); margin-bottom: 3px; }
+  .hint { font-size: 0.69rem; color: var(--muted); line-height: 1.35; }
+</style>
+</head>
+<body>
+<canvas id="viewport"></canvas>
+<div id="tooltip"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <h1>PVSYST 3D DIGITAL TWIN</h1>
+    <span class="badge-sec">&#128274; 100% OFFLINE</span>
+    <select id="projSel"></select>
+  </div>
+  <div class="btn-group">
+    <button class="btn active" id="modeReal" onclick="setMode('real')">&#9728; R&eacute;aliste + Flux</button>
+    <button class="btn" id="modeHeat" onclick="setMode('heat')">&#128293; Heatmap DC:AC</button>
+    <button class="btn" id="modeXray" onclick="setMode('xray')">&#10023; Blueprint X-Ray</button>
+    <button class="btn" id="btnExplode" onclick="toggleExploded()">&#9776; Vue &Eacute;clat&eacute;e</button>
+    <span class="sep"></span>
+    <button class="btn" onclick="setCam('iso')">Iso</button>
+    <button class="btn" onclick="setCam('top')">Satellite</button>
+    <button class="btn" onclick="setCam('inv')">Onduleurs</button>
+    <button class="btn" onclick="setCam('pv')">Panneaux</button>
+    <button class="btn" id="btnSpin" onclick="toggleSpin()">&#8635; Orbite</button>
+    <button class="btn active" id="btnPanel" onclick="toggleInspector()">Inspecteur</button>
+  </div>
+</div>
+
+<div class="left-hud">
+  <div class="hud-card">
+    <div class="hud-title"><span id="hudSite">CENTRALE PV</span><span id="hudScore" style="color:#4ade80;"></span></div>
+    <div class="kpi-grid" id="hudKpis"></div>
+  </div>
+  <div class="hud-card">
+    <div class="hud-title"><span>L&Eacute;GENDE SYNOPTIQUE 3D</span></div>
+    <div class="legend-row"><span class="swatch" style="background:#22c55e;"></span>DC:AC nominal (&lt; 1.45)</div>
+    <div class="legend-row"><span class="swatch" style="background:#f59e0b;"></span>DC:AC &eacute;lev&eacute; (1.45 &ndash; 1.79)</div>
+    <div class="legend-row"><span class="swatch" style="background:#ef4444;"></span>Risque Clipping (&ge; 1.80)</div>
+    <div class="legend-row"><span class="swatch" style="background:#38bdf8;"></span>Bus AC &amp; Point d'injection</div>
+    <div class="legend-row"><span class="swatch" style="background:rgba(245,158,11,0.55);border:1px solid #f59e0b;"></span>Masque d'Horizon 360&deg;</div>
+    <div class="hint" style="margin-top:6px;">Clic gauche : orbite &bull; Maj+clic / droit : pan &bull; Molette : zoom &bull; Clic : inspecter &bull; Double-clic : centrer</div>
+  </div>
+  <div class="hud-card">
+    <div class="hud-title"><span>SIMULATION INSTANTAN&Eacute;E</span><span id="sunElevLbl"></span></div>
+    <div id="livePowerBody" style="font-size:0.78rem;"></div>
+  </div>
+</div>
+
+<div class="inspector" id="inspector">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('sel')">S&eacute;lection 3D</div>
+    <div class="tab" onclick="switchTab('loss')">Pertes &amp; Bilan</div>
+    <div class="tab" onclick="switchTab('audit')">Audit</div>
+    <div class="tab" onclick="switchTab('charts')">Diagrammes</div>
+  </div>
+  <div class="tab-body" id="tabBody"></div>
+</div>
+
+<div class="bottombar">
+  <button class="btn" id="btnPlay" onclick="togglePlay()">&#9654; Simuler Journ&eacute;e</button>
+  <div class="slider-wrap">
+    <span style="font-size:0.76rem;color:#fde047;font-weight:700;min-width:48px;" id="hourLbl">13:00</span>
+    <input type="range" id="hourSlider" min="6" max="20" step="0.1" value="13">
+  </div>
+  <div class="month-pills" id="monthPills"></div>
+  <div style="font-size:0.74rem;color:var(--muted);" id="monthSummary"></div>
+</div>
+
+<script>
+const DATA = {"generated_at": "2026-12-14", "source_json_timestamp": "", "duplicates": [], "reports": [{"status": "OK", "source_file": "v7_fr_roof_three_pans", "metadata": {"project": "Atelier Démo Trois Pans", "variant": "VC0", "pvsyst_version": "7.2.11", "simulation_date": "05/06/24 16h20"}, "site": {"latitude_deg": 47.2, "longitude_deg": -1.55, "altitude_m": 25.0, "country": "France", "site_name": "Zone Artisanale Fictive", "albedo": null, "timezone": "UTC+1", "weather_source": "Meteonorm 8.0 - 1996-2015 - Synthétique"}, "system_summary": {"pnom_dc_kwp": 89.6, "pnom_ac_kwac": 70.0, "dc_ac_ratio": 1.28, "nb_modules": 224, "nb_inverters": 3.0}, "system_totals": {"module_area_m2": null, "cell_area_m2": null}, "results_summary": {"e_grid_kwh_year": 96800.0, "pr_pct": 83.1, "specific_yield_kwh_kwp_year": 1080.0, "yr_kwh_kwp_day": 3.56, "yf_kwh_kwp_day": 2.96, "lc_kwh_kwp_day": 0.53, "ls_kwh_kwp_day": 0.07}, "orientations": [{"tilt_deg": 15.0, "azimuth_deg": 0.0}, {"tilt_deg": 15.0, "azimuth_deg": -90.0}, {"tilt_deg": 15.0, "azimuth_deg": 90.0}], "sub_arrays": [{"champ_id": 1, "name": "Sud", "nb_modules": 96, "pnom_stc_kwp": 38.4, "nb_strings": 6, "modules_per_string": 16, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 1.0, "dc_ac_ratio": 1.28, "inverter_total_pnom_kwac": 30.0, "pmax_kwac": null, "physical_inverter_group": "OND-1", "orientations_deg": [{"tilt_deg": 15.0, "azimuth_deg": 0.0}], "orientation_label": "15° / 0°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "module_manufacturer": "Générique", "module_model": "Mono 400 Wc", "module_pnom_wp": 400.0, "inverter_manufacturer": "Générique", "inverter_model": "Chaîne 30 kW", "pnom_sharing_mppt": null}, {"champ_id": 2, "name": "Est", "nb_modules": 64, "pnom_stc_kwp": 25.6, "nb_strings": 4, "modules_per_string": 16, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 1.0, "dc_ac_ratio": 1.28, "inverter_total_pnom_kwac": 20.0, "pmax_kwac": null, "physical_inverter_group": "OND-2", "orientations_deg": [{"tilt_deg": 15.0, "azimuth_deg": -90.0}], "orientation_label": "15° / -90°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "module_manufacturer": "Générique", "module_model": "Mono 400 Wc", "module_pnom_wp": 400.0, "inverter_manufacturer": "Générique", "inverter_model": "Chaîne 20 kW", "pnom_sharing_mppt": null}, {"champ_id": 3, "name": "Ouest", "nb_modules": 64, "pnom_stc_kwp": 25.6, "nb_strings": 4, "modules_per_string": 16, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 1.0, "dc_ac_ratio": 1.28, "inverter_total_pnom_kwac": 20.0, "pmax_kwac": null, "physical_inverter_group": "OND-2", "orientations_deg": [{"tilt_deg": 15.0, "azimuth_deg": 90.0}], "orientation_label": "15° / 90°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "module_manufacturer": "Générique", "module_model": "Mono 400 Wc", "module_pnom_wp": 400.0, "inverter_manufacturer": "Générique", "inverter_model": "Chaîne 20 kW", "pnom_sharing_mppt": null}], "physical_inverters": [{"group_id": "OND-1", "manufacturer": "Générique", "model": "Chaîne 30 kW", "nb_units": 1.0, "total_pnom_kwac": 30.0, "total_pnom_dc_kwp": 38.4, "total_modules": 96, "champ_ids": [1], "total_mppt_used": null, "dc_ac_ratio_global": 1.28}, {"group_id": "OND-2", "manufacturer": "Générique", "model": "Chaîne 20 kW", "nb_units": 2.0, "total_pnom_kwac": 40.0, "total_pnom_dc_kwp": 51.2, "total_modules": 128, "champ_ids": [2, 3], "total_mppt_used": null, "dc_ac_ratio_global": 1.28}], "losses_params": {"ac_cabling": {"voltage": null, "cable_section": null, "cable_length_m": null, "loss_stc_pct": 0.6}, "transformer": {"nominal_kva": null, "iron_loss_w": null, "resistive_loss_pct": null}, "soiling_loss_pct": 2.0, "thermal_uc": 20.0, "thermal_uc_w_m2k": 20.0, "thermal_uv_w_m2k_ms": 0.0, "lid_loss_pct": 2.0, "module_quality_loss_pct": -0.4, "mismatch_module_pct": 1.5, "mismatch_string_pct": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "iam_model": null, "iam_profile": {}}, "horizon": {"defined": false, "profile": [], "avg_height_deg": null, "diffuse_factor": null, "albedo_factor": null}, "monthly_balances": [{"month": "Janvier", "E_Grid": 3457.0, "GlobInc": 46.4, "T_Amb": null, "PR": 0.832}, {"month": "Février", "E_Grid": 4939.0, "GlobInc": 66.3, "T_Amb": null, "PR": 0.831}, {"month": "Mars", "E_Grid": 7902.0, "GlobInc": 106.1, "T_Amb": null, "PR": 0.831}, {"month": "Avril", "E_Grid": 9878.0, "GlobInc": 132.7, "T_Amb": null, "PR": 0.831}, {"month": "Mai", "E_Grid": 11853.0, "GlobInc": 159.2, "T_Amb": null, "PR": 0.831}, {"month": "Juin", "E_Grid": 12347.0, "GlobInc": 165.8, "T_Amb": null, "PR": 0.831}, {"month": "Juillet", "E_Grid": 12841.0, "GlobInc": 172.4, "T_Amb": null, "PR": 0.831}, {"month": "Août", "E_Grid": 11359.0, "GlobInc": 152.6, "T_Amb": null, "PR": 0.831}, {"month": "Septembre", "E_Grid": 8890.0, "GlobInc": 119.4, "T_Amb": null, "PR": 0.831}, {"month": "Octobre", "E_Grid": 6420.0, "GlobInc": 86.2, "T_Amb": null, "PR": 0.831}, {"month": "Novembre", "E_Grid": 3951.0, "GlobInc": 53.1, "T_Amb": null, "PR": 0.83}, {"month": "Décembre", "E_Grid": 2963.0, "GlobInc": 39.8, "T_Amb": null, "PR": 0.831}], "annual_balance": {"E_Grid": 96800.0, "GlobInc": 1300.0, "T_Amb": null, "PR": 0.831}, "loss_diagram": [{"kind": "loss_pct", "key": "iam", "label": "Facteur IAM global", "value": -2.6, "pct": -2.6, "unit": "%"}, {"kind": "loss_pct", "key": "soiling", "label": "Pertes de salissure", "value": -2.0, "pct": -2.0, "unit": "%"}, {"kind": "loss_pct", "key": "irradiance", "label": "Perte PV due au niveau d'irradiance", "value": -0.6, "pct": -0.6, "unit": "%"}, {"kind": "loss_pct", "key": "temperature", "label": "Perte PV due à la température", "value": -3.4, "pct": -3.4, "unit": "%"}, {"kind": "loss_pct", "key": "module_quality", "label": "Perte de qualité de module", "value": 0.4, "pct": 0.4, "unit": "%"}, {"kind": "loss_pct", "key": "lid", "label": "LID - Dégradation induite par la lumière", "value": -2.0, "pct": -2.0, "unit": "%"}, {"kind": "loss_pct", "key": "mismatch", "label": "Pertes de mismatch, modules et chaînes", "value": -1.5, "pct": -1.5, "unit": "%"}, {"kind": "loss_pct", "key": "dc_ohmic", "label": "Pertes ohmiques de câblage", "value": -0.9, "pct": -0.9, "unit": "%"}, {"kind": "loss_pct", "key": "inverter_efficiency", "label": "Pertes onduleur en fonctionnement (efficacité)", "value": -1.9, "pct": -1.9, "unit": "%"}, {"kind": "loss_pct", "key": "ac_ohmic", "label": "Pertes ohmiques AC", "value": -0.6, "pct": -0.6, "unit": "%"}, {"kind": "loss_pct", "key": "unavailability", "label": "Indisponibilité du système", "value": -1.0, "pct": -1.0, "unit": "%"}], "audit_findings": [{"severity": "INFO", "category": "C03 Probabilités de dépassement P50 / P90", "message": "P50/P90 non calculés : le productible est donné sans incertitude."}, {"severity": "INFO", "category": "C04 Version de PVsyst", "message": "PVsyst 7.2.11 : antérieure à la V8 (défauts différents, à garder en tête)."}, {"severity": "INFO", "category": "L02 Pertes ohmiques DC (aux STC)", "message": "1,5 % = valeur par défaut de PVsyst : calcul de câblage non fait ?"}, {"severity": "INFO", "category": "L08 Valeurs par défaut non justifiées", "message": "3 paramètre(s) aux valeurs par défaut : câblage DC 1,5 %, Uc 20 / Uv 0, LID 2 %."}, {"severity": "INFO", "category": "L11 Vieillissement des modules", "message": "Vieillissement non modélisé : productible de 1re année uniquement."}, {"severity": "INFO", "category": "S06 Nature des données météo", "message": "Moyennes mensuelles / génération horaire synthétique : incertitude accrue."}], "extracted_charts": {}, "extraction_score_pct": 94.4, "pv_design_score": 99.2}, {"status": "OK", "source_file": "v7_en_roof_east_west", "metadata": {"project": "Demo Logistics Rooftop", "variant": "VC0 - East/West 10 deg", "pvsyst_version": "7.4.6", "simulation_date": "12/03/25 09:41"}, "site": {"latitude_deg": 45.2, "longitude_deg": 5.72, "altitude_m": 215.0, "country": "France", "site_name": "Fictitious Business Park", "albedo": null, "timezone": "UTC+1", "weather_source": "Fictitious Business Park - Meteonorm 8.1 - 1996-2015 - Synthetic"}, "system_summary": {"pnom_dc_kwp": 243.6, "pnom_ac_kwac": 200.0, "dc_ac_ratio": 1.218, "nb_modules": 580, "nb_inverters": 2.0}, "system_totals": {"module_area_m2": null, "cell_area_m2": null}, "results_summary": {"e_grid_kwh_year": 280000.0, "pr_pct": 85.78, "specific_yield_kwh_kwp_year": 1149.0, "yr_kwh_kwp_day": 3.67, "yf_kwh_kwp_day": 3.15, "lc_kwh_kwp_day": 0.44, "ls_kwh_kwp_day": 0.08}, "orientations": [{"tilt_deg": 10.0, "azimuth_deg": -90.0}, {"tilt_deg": 10.0, "azimuth_deg": 90.0}], "sub_arrays": [{"champ_id": 1, "name": "East pan", "nb_modules": 300, "pnom_stc_kwp": 126.0, "nb_strings": 15, "modules_per_string": 20, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 1.0, "dc_ac_ratio": 1.26, "inverter_total_pnom_kwac": 100.0, "pmax_kwac": null, "physical_inverter_group": "OND-1", "orientations_deg": [{"tilt_deg": 10.0, "azimuth_deg": -90.0}], "orientation_label": "10° / -90°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "module_manufacturer": "Generic", "module_model": "Mono 420 Wp", "module_pnom_wp": 420.0, "inverter_manufacturer": "Generic", "inverter_model": "String 100 kW", "pnom_sharing_mppt": null}, {"champ_id": 2, "name": "West pan", "nb_modules": 280, "pnom_stc_kwp": 117.6, "nb_strings": 14, "modules_per_string": 20, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 1.0, "dc_ac_ratio": 1.176, "inverter_total_pnom_kwac": 100.0, "pmax_kwac": null, "physical_inverter_group": "OND-1", "orientations_deg": [{"tilt_deg": 10.0, "azimuth_deg": 90.0}], "orientation_label": "10° / 90°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "module_manufacturer": "Generic", "module_model": "Mono 420 Wp", "module_pnom_wp": 420.0, "inverter_manufacturer": "Generic", "inverter_model": "String 100 kW", "pnom_sharing_mppt": null}], "physical_inverters": [{"group_id": "OND-1", "manufacturer": "Generic", "model": "String 100 kW", "nb_units": 2.0, "total_pnom_kwac": 200.0, "total_pnom_dc_kwp": 243.6, "total_modules": 580, "champ_ids": [1, 2], "total_mppt_used": null, "dc_ac_ratio_global": 1.218}], "losses_params": {"ac_cabling": {"voltage": null, "cable_section": null, "cable_length_m": null, "loss_stc_pct": 0.5}, "transformer": {"nominal_kva": null, "iron_loss_w": null, "resistive_loss_pct": null}, "soiling_loss_pct": 2.0, "thermal_uc": 20.0, "thermal_uc_w_m2k": 20.0, "thermal_uv_w_m2k_ms": 0.0, "lid_loss_pct": 2.0, "module_quality_loss_pct": -0.4, "mismatch_module_pct": 2.0, "mismatch_string_pct": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.5, "iam_model": null, "iam_profile": {}}, "horizon": {"defined": false, "profile": [], "avg_height_deg": null, "diffuse_factor": null, "albedo_factor": null}, "monthly_balances": [{"month": "Janvier", "E_Grid": 10000.0, "GlobInc": 47.9, "T_Amb": null, "PR": 0.857}, {"month": "Février", "E_Grid": 14286.0, "GlobInc": 68.4, "T_Amb": null, "PR": 0.857}, {"month": "Mars", "E_Grid": 22857.0, "GlobInc": 109.4, "T_Amb": null, "PR": 0.858}, {"month": "Avril", "E_Grid": 28571.0, "GlobInc": 136.7, "T_Amb": null, "PR": 0.858}, {"month": "Mai", "E_Grid": 34286.0, "GlobInc": 164.1, "T_Amb": null, "PR": 0.858}, {"month": "Juin", "E_Grid": 35714.0, "GlobInc": 170.9, "T_Amb": null, "PR": 0.858}, {"month": "Juillet", "E_Grid": 37143.0, "GlobInc": 177.8, "T_Amb": null, "PR": 0.858}, {"month": "Août", "E_Grid": 32857.0, "GlobInc": 157.2, "T_Amb": null, "PR": 0.858}, {"month": "Septembre", "E_Grid": 25714.0, "GlobInc": 123.1, "T_Amb": null, "PR": 0.858}, {"month": "Octobre", "E_Grid": 18571.0, "GlobInc": 88.9, "T_Amb": null, "PR": 0.858}, {"month": "Novembre", "E_Grid": 11429.0, "GlobInc": 54.7, "T_Amb": null, "PR": 0.858}, {"month": "Décembre", "E_Grid": 8572.0, "GlobInc": 40.9, "T_Amb": null, "PR": 0.86}], "annual_balance": {"E_Grid": 280000.0, "GlobInc": 1340.0, "T_Amb": null, "PR": 0.8578}, "loss_diagram": [{"kind": "loss_pct", "key": "iam", "label": "IAM factor on global", "value": -2.6, "pct": -2.6, "unit": "%"}, {"kind": "loss_pct", "key": "soiling", "label": "Soiling loss factor", "value": -2.0, "pct": -2.0, "unit": "%"}, {"kind": "loss_pct", "key": "irradiance", "label": "PV loss due to irradiance level", "value": -0.6, "pct": -0.6, "unit": "%"}, {"kind": "loss_pct", "key": "temperature", "label": "PV loss due to temperature", "value": -3.4, "pct": -3.4, "unit": "%"}, {"kind": "loss_pct", "key": "module_quality", "label": "Module quality loss", "value": 0.4, "pct": 0.4, "unit": "%"}, {"kind": "loss_pct", "key": "lid", "label": "LID - Light induced degradation", "value": -2.0, "pct": -2.0, "unit": "%"}, {"kind": "loss_pct", "key": "mismatch", "label": "Mismatch loss, modules and strings", "value": -2.0, "pct": -2.0, "unit": "%"}, {"kind": "loss_pct", "key": "dc_ohmic", "label": "Ohmic wiring loss", "value": -0.9, "pct": -0.9, "unit": "%"}, {"kind": "loss_pct", "key": "inverter_efficiency", "label": "Inverter Loss during operation (efficiency)", "value": -1.9, "pct": -1.9, "unit": "%"}, {"kind": "loss_pct", "key": "ac_ohmic", "label": "AC ohmic loss", "value": -0.5, "pct": -0.5, "unit": "%"}, {"kind": "loss_pct", "key": "unavailability", "label": "System unavailability", "value": -1.0, "pct": -1.0, "unit": "%"}], "audit_findings": [{"severity": "INFO", "category": "C03 Probabilités de dépassement P50 / P90", "message": "P50/P90 non calculés : le productible est donné sans incertitude."}, {"severity": "INFO", "category": "C04 Version de PVsyst", "message": "PVsyst 7.4.6 : antérieure à la V8 (défauts différents, à garder en tête)."}, {"severity": "INFO", "category": "L02 Pertes ohmiques DC (aux STC)", "message": "1,5 % = valeur par défaut de PVsyst : calcul de câblage non fait ?"}, {"severity": "INFO", "category": "L08 Valeurs par défaut non justifiées", "message": "4 paramètre(s) aux valeurs par défaut : câblage DC 1,5 %, Uc 20 / Uv 0, mismatch 2 %, LID 2 %."}, {"severity": "INFO", "category": "L11 Vieillissement des modules", "message": "Vieillissement non modélisé : productible de 1re année uniquement."}, {"severity": "INFO", "category": "S06 Nature des données météo", "message": "Moyennes mensuelles / génération horaire synthétique : incertitude accrue."}], "extracted_charts": {}, "extraction_score_pct": 94.4, "pv_design_score": 99.1}, {"status": "OK", "source_file": "v8_fr_ground_south", "metadata": {"project": "Centrale Démo des Landes", "variant": "VC1 - Sud 25°", "pvsyst_version": "8.0.3", "simulation_date": "31/10/26 14:05"}, "site": {"latitude_deg": 43.6, "longitude_deg": 1.9, "altitude_m": 210.0, "country": "France", "site_name": "Lieu-dit Fictif", "albedo": null, "timezone": "UTC+1", "weather_source": "PVGIS api TMY - 2005-2020"}, "system_summary": {"pnom_dc_kwp": 4950.0, "pnom_ac_kwac": 4125.0, "dc_ac_ratio": 1.2, "nb_modules": 9000, "nb_inverters": 15.0}, "system_totals": {"module_area_m2": null, "cell_area_m2": null}, "results_summary": {"e_grid_kwh_year": 7177500.0, "pr_pct": 85.8, "specific_yield_kwh_kwp_year": 1450.0, "yr_kwh_kwp_day": 4.63, "yf_kwh_kwp_day": 3.97, "lc_kwh_kwp_day": 0.56, "ls_kwh_kwp_day": 0.1}, "orientations": [{"tilt_deg": 25.0, "azimuth_deg": 0.0}], "sub_arrays": [{"champ_id": 1, "name": "Champ principal", "nb_modules": 9000, "pnom_stc_kwp": 4950.0, "nb_strings": 500, "modules_per_string": 18, "nb_mppt": null, "strings_per_mppt": null, "mppt_share_pct": null, "inverter_unit_fraction": 15.0, "dc_ac_ratio": 1.2, "inverter_total_pnom_kwac": 4125.0, "pmax_kwac": null, "physical_inverter_group": "OND-1", "orientations_deg": [{"tilt_deg": 25.0, "azimuth_deg": 0.0}], "orientation_label": "25° / 0°", "mixed_orientation_split": false, "umpp_50c_v": null, "impp_50c_a": null, "pmpp_50c_kwp": null, "vmax_mppt_v": null, "voltage_range_v": null, "operating_temp_c": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.2, "module_manufacturer": "Générique", "module_model": "Bifacial 550 Wc", "module_pnom_wp": 550.0, "inverter_manufacturer": "Générique", "inverter_model": "Central 275 kW", "pnom_sharing_mppt": null}], "physical_inverters": [{"group_id": "OND-1", "manufacturer": "Générique", "model": "Central 275 kW", "nb_units": 15.0, "total_pnom_kwac": 4125.0, "total_pnom_dc_kwp": 4950.0, "total_modules": 9000, "champ_ids": [1], "total_mppt_used": null, "dc_ac_ratio_global": 1.2}], "losses_params": {"ac_cabling": {"voltage": null, "cable_section": null, "cable_length_m": null, "loss_stc_pct": 0.8}, "transformer": {"nominal_kva": null, "iron_loss_w": null, "resistive_loss_pct": null}, "soiling_loss_pct": 1.0, "thermal_uc": 29.0, "thermal_uc_w_m2k": 29.0, "thermal_uv_w_m2k_ms": 0.0, "lid_loss_pct": 1.5, "module_quality_loss_pct": -0.8, "mismatch_module_pct": 1.0, "mismatch_string_pct": null, "dc_resistance_mohm": null, "dc_loss_stc_pct": 1.2, "iam_model": null, "iam_profile": {}}, "horizon": {"defined": false, "profile": [], "avg_height_deg": null, "diffuse_factor": null, "albedo_factor": null}, "monthly_balances": [{"month": "Janvier", "E_Grid": 256339.0, "GlobInc": 60.4, "T_Amb": null, "PR": 0.857}, {"month": "Février", "E_Grid": 366199.0, "GlobInc": 86.2, "T_Amb": null, "PR": 0.858}, {"month": "Mars", "E_Grid": 585918.0, "GlobInc": 138.0, "T_Amb": null, "PR": 0.858}, {"month": "Avril", "E_Grid": 732398.0, "GlobInc": 172.4, "T_Amb": null, "PR": 0.858}, {"month": "Mai", "E_Grid": 878878.0, "GlobInc": 206.9, "T_Amb": null, "PR": 0.858}, {"month": "Juin", "E_Grid": 915497.0, "GlobInc": 215.6, "T_Amb": null, "PR": 0.858}, {"month": "Juillet", "E_Grid": 952117.0, "GlobInc": 224.2, "T_Amb": null, "PR": 0.858}, {"month": "Août", "E_Grid": 842258.0, "GlobInc": 198.3, "T_Amb": null, "PR": 0.858}, {"month": "Septembre", "E_Grid": 659158.0, "GlobInc": 155.2, "T_Amb": null, "PR": 0.858}, {"month": "Octobre", "E_Grid": 476059.0, "GlobInc": 112.1, "T_Amb": null, "PR": 0.858}, {"month": "Novembre", "E_Grid": 292959.0, "GlobInc": 69.0, "T_Amb": null, "PR": 0.858}, {"month": "Décembre", "E_Grid": 219720.0, "GlobInc": 51.7, "T_Amb": null, "PR": 0.859}], "annual_balance": {"E_Grid": 7177500.0, "GlobInc": 1690.0, "T_Amb": null, "PR": 0.858}, "loss_diagram": [{"kind": "loss_pct", "key": "iam", "label": "Facteur IAM global", "value": -2.6, "pct": -2.6, "unit": "%"}, {"kind": "loss_pct", "key": "soiling", "label": "Pertes de salissure", "value": -1.0, "pct": -1.0, "unit": "%"}, {"kind": "loss_pct", "key": "irradiance", "label": "Perte PV due au niveau d'irradiance", "value": -0.6, "pct": -0.6, "unit": "%"}, {"kind": "loss_pct", "key": "temperature", "label": "Perte PV due à la température", "value": -3.4, "pct": -3.4, "unit": "%"}, {"kind": "loss_pct", "key": "module_quality", "label": "Perte de qualité de module", "value": 0.8, "pct": 0.8, "unit": "%"}, {"kind": "loss_pct", "key": "lid", "label": "LID - Dégradation induite par la lumière", "value": -1.5, "pct": -1.5, "unit": "%"}, {"kind": "loss_pct", "key": "mismatch", "label": "Pertes de mismatch, modules et chaînes", "value": -1.0, "pct": -1.0, "unit": "%"}, {"kind": "loss_pct", "key": "dc_ohmic", "label": "Pertes ohmiques de câblage", "value": -0.72, "pct": -0.72, "unit": "%"}, {"kind": "loss_pct", "key": "inverter_efficiency", "label": "Pertes onduleur en fonctionnement (efficacité)", "value": -1.9, "pct": -1.9, "unit": "%"}, {"kind": "loss_pct", "key": "ac_ohmic", "label": "Pertes ohmiques AC", "value": -0.8, "pct": -0.8, "unit": "%"}, {"kind": "loss_pct", "key": "unavailability", "label": "Indisponibilité du système", "value": -1.5, "pct": -1.5, "unit": "%"}], "audit_findings": [{"severity": "INFO", "category": "B01 Hypothèses bifaciales", "message": "Système bifacial : vérifier bifacialité, albédo, hauteur, ombrage structure et mismatch arrière."}, {"severity": "INFO", "category": "E09 Raccordement HTA : transformateur modélisé", "message": "4 125 kW AC > 250 kVA : raccordement HTA, aucun transformateur dans le diagramme des pertes."}, {"severity": "INFO", "category": "L11 Vieillissement des modules", "message": "Vieillissement non modélisé : productible de 1re année uniquement."}], "extracted_charts": {}, "extraction_score_pct": 94.4, "pv_design_score": 99.5}]};
+
+const canvas = document.getElementById("viewport");
+const ctx = canvas.getContext("2d");
+const tooltip = document.getElementById("tooltip");
+
+let W = window.innerWidth, H = window.innerHeight, DPR = window.devicePixelRatio || 1;
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+let curReportIdx = 0;
+let curTab = "sel";
+let viewMode = "real";
+let exploded = false;
+let explodeFactor = 0.0;
+let selectedEntity = null;
+let hoveredEntity = null;
+let autoSpin = false;
+let playDay = false;
+let curMonth = 5;
+let curHour = 13.0;
+let animTime = 0;
+
+const cam = {
+  yaw: -0.58, pitch: 0.56, dist: 38, tx: 0, ty: 0.8, tz: 1.5,
+  tyaw: -0.58, tpitch: 0.56, tdist: 38, ttx: 0, tty: 0.8, ttz: 1.5,
+  fov: 760
+};
+
+let scene = { subArrays: [], inverters: [], cablesDC: [], cablesAC: [], gridNode: null, horizonPts: [], extent: 16 };
+let pickables = [];
+
+const RAD = Math.PI / 180;
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(v, d=1) { return (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toLocaleString("fr-FR", {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+}
+
+function vSub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+function vDot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+function vCross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function vNorm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+
+function panelNormal(tiltDeg, azDeg) {
+  const t = tiltDeg * RAD, a = azDeg * RAD;
+  return [-Math.sin(a)*Math.sin(t), Math.cos(t), Math.cos(a)*Math.sin(t)];
+}
+
+function getSunState(hour, monthIdx, latDeg) {
+  const lat = (latDeg || 46.0) * RAD;
+  const doy = monthIdx * 30 + 15;
+  const decl = 23.45 * Math.sin((360 * (284 + doy) / 365) * RAD) * RAD;
+  const ha = (hour - 13.0) * 15.0 * RAD;
+  const sinEl = Math.sin(lat)*Math.sin(decl) + Math.cos(lat)*Math.cos(decl)*Math.cos(ha);
+  const el = Math.asin(Math.max(-1, Math.min(1, sinEl)));
+  if (el <= 0.02) return { dir: [0, 0.02, 1], elevDeg: 0, active: false };
+  const cosAz = Math.max(-1, Math.min(1, (Math.sin(decl) - Math.sin(lat)*sinEl) / Math.max(Math.cos(lat)*Math.cos(el), 1e-6)));
+  const azN = Math.acos(cosAz);
+  const azS = (Math.PI - azN) * (ha >= 0 ? 1 : -1);
+  return { dir: [-Math.sin(azS)*Math.cos(el), Math.sin(el), Math.cos(azS)*Math.cos(el)], elevDeg: el / RAD, active: true };
+}
+
+function dcAcColor(ratio) {
+  if (!ratio) return "#38bdf8";
+  if (ratio >= 1.80) return "#ef4444";
+  if (ratio >= 1.45) return "#f59e0b";
+  return "#22c55e";
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace("#",""), 16);
+  return [(n>>16)&255, (n>>8)&255, n&255];
+}
+function shadeHex(hex, factor, alpha=1) {
+  const [r,g,b] = hexToRgb(hex);
+  const f = Math.max(0.18, Math.min(1.45, factor));
+  return `rgba(${Math.min(255,Math.round(r*f))},${Math.min(255,Math.round(g*f))},${Math.min(255,Math.round(b*f))},${alpha})`;
+}
+
+let camBasis = { eye:[0,0,0], right:[1,0,0], up:[0,1,0], fwd:[0,0,-1] };
+function updateCamBasis() {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const eye = [cam.tx + cam.dist*cp*sy, cam.ty + cam.dist*sp, cam.tz + cam.dist*cp*cy];
+  const fwd = vNorm(vSub([cam.tx, cam.ty, cam.tz], eye));
+  const right = vNorm(vCross(fwd, [0, 1, 0]));
+  const up = vCross(right, fwd);
+  camBasis = { eye, right, up, fwd };
+}
+
+function project(p) {
+  const rel = vSub(p, camBasis.eye);
+  const z = vDot(rel, camBasis.fwd);
+  if (z <= 0.4) return null;
+  const x = vDot(rel, camBasis.right);
+  const y = vDot(rel, camBasis.up);
+  const scale = cam.fov / z;
+  return { x: W*0.5 + x*scale, y: H*0.5 - y*scale, z, scale };
+}
+
+function buildScene(r) {
+  const subs = r.sub_arrays || [];
+  const invs = r.physical_inverters || [];
+  const nSub = Math.max(1, subs.length);
+  const nInv = Math.max(1, invs.length);
+
+  const subSpacing = Math.max(5.6, Math.min(8.2, 46 / nSub));
+  const invSpacing = Math.max(6.2, Math.min(10.0, 40 / nInv));
+  const subSpan = (nSub - 1) * subSpacing;
+  const invSpan = (nInv - 1) * invSpacing;
+  const extent = Math.max(18, subSpan * 0.65 + 9, invSpan * 0.65 + 9);
+
+  const sceneSubs = [];
+  subs.forEach((sa, idx) => {
+    const x = -subSpan * 0.5 + idx * subSpacing;
+    const z = -8.5;
+    const oris = (sa.orientations_deg && sa.orientations_deg.length)
+      ? sa.orientations_deg
+      : (r.orientations && r.orientations.length ? [{ tilt_deg: r.orientations[0].tilt_deg || 15, azimuth_deg: r.orientations[0].azimuth_deg || 0 }] : [{ tilt_deg: 15, azimuth_deg: 0 }]);
+
+    const wSize = Math.max(3.2, Math.min(subSpacing * 0.78, 2.6 + Math.sqrt(sa.pnom_stc_kwp || 50) * 0.24));
+    const dSize = Math.max(2.6, Math.min(5.0, 2.0 + Math.sqrt(sa.pnom_stc_kwp || 50) * 0.18));
+    sceneSubs.push({
+      type: "sub_array", id: `sa_${sa.champ_id}`, label: `Champ #${sa.champ_id} — ${sa.name}`,
+      pos: [x, 0, z], w: wSize, d: dSize, orientations: oris, data: sa
+    });
+  });
+
+  const sceneInvs = [];
+  const invMap = {};
+  invs.forEach((inv, idx) => {
+    const x = -invSpan * 0.5 + idx * invSpacing;
+    const z = 2.5;
+    const linked = subs.filter(sa => sa.physical_inverter_group === inv.group_id);
+    const totalMppt = Math.max(1, inv.total_mppt_used || linked.reduce((s, c) => s + (c.nb_mppt || 1), 0));
+    const cabW = Math.max(2.4, Math.min(invSpacing * 0.68, 1.8 + totalMppt * 0.17));
+    const cabH = Math.max(2.4, Math.min(3.8, 2.0 + Math.sqrt(inv.total_pnom_kwac || 50) * 0.13));
+    const cabD = 1.35;
+
+    const mpptSlots = [];
+    let slotCursor = 0;
+    linked.forEach(sa => {
+      const mCount = Math.max(1, sa.nb_mppt || 1);
+      for (let m = 0; m < mCount; m++) {
+        const frac = (slotCursor + 0.5) / totalMppt;
+        const sx = x - cabW * 0.44 + frac * (cabW * 0.88);
+        mpptSlots.push({ slotIndex: slotCursor + 1, champId: sa.champ_id, pos: [sx, 0.55, z - cabD * 0.52], ratio: sa.dc_ac_ratio || 1.0, sa });
+        slotCursor++;
+      }
+    });
+
+    const maxRatio = Math.max(...linked.map(c => c.dc_ac_ratio || 1.0), inv.dc_ac_ratio_global || 1.0);
+    const ent = {
+      type: "inverter", id: `inv_${inv.group_id}`, label: `Onduleur #${inv.group_id} — ${inv.model}`,
+      pos: [x, 0, z], w: cabW, h: cabH, d: cabD, mpptSlots, linkedChamps: linked, maxRatio, data: inv
+    };
+    sceneInvs.push(ent);
+    invMap[inv.group_id] = ent;
+  });
+
+  const cablesDC = [];
+  sceneSubs.forEach(saEnt => {
+    const sa = saEnt.data;
+    const invEnt = invMap[sa.physical_inverter_group];
+    if (!invEnt) return;
+    const mySlots = invEnt.mpptSlots.filter(s => s.champId === sa.champ_id);
+    if (!mySlots.length) return;
+    const avgX = mySlots.reduce((a, b) => a + b.pos[0], 0) / mySlots.length;
+    cablesDC.push({
+      type: "cable_dc", id: `dc_${sa.champ_id}`, avgX, slots: mySlots,
+      color: dcAcColor(sa.dc_ac_ratio), saEnt, invEnt, data: sa
+    });
+  });
+
+  const gridNode = {
+    type: "grid", id: "grid_injection", label: "TGBT & Point d'Injection Réseau AC",
+    pos: [0, 0, 11.2], w: 3.8, h: 3.1, d: 2.2,
+    data: { ac: (r.losses_params || {}).ac_cabling || {}, results: r.results_summary || {}, summary: r.system_summary || {} }
+  };
+
+  const cablesAC = [];
+  sceneInvs.forEach((invEnt, idx) => {
+    const spread = (sceneInvs.length > 1) ? ((idx / (sceneInvs.length - 1)) - 0.5) * 2.2 : 0;
+    cablesAC.push({ type: "cable_ac", id: `ac_${invEnt.data.group_id}`, spread, invEnt, data: { inv: invEnt.data, ac: (r.losses_params || {}).ac_cabling || {} } });
+  });
+
+  const horizonPts = (r.horizon && r.horizon.defined && r.horizon.profile) ? r.horizon.profile : [];
+  scene = { subArrays: sceneSubs, inverters: sceneInvs, cablesDC, cablesAC, gridNode, horizonPts, extent };
+  cam.tdist = Math.max(32, extent * 1.65);
+  selectedEntity = sceneInvs[0] || sceneSubs[0] || gridNode;
+}
+
+function bezier3(p0, p1, p2, p3, t) {
+  const u = 1 - t, tt = t*t, uu = u*u, uuu = uu*u, ttt = tt*t;
+  return [
+    uuu*p0[0] + 3*uu*t*p1[0] + 3*u*tt*p2[0] + ttt*p3[0],
+    uuu*p0[1] + 3*uu*t*p1[1] + 3*u*tt*p2[1] + ttt*p3[1],
+    uuu*p0[2] + 3*uu*t*p1[2] + 3*u*tt*p2[2] + ttt*p3[2]
+  ];
+}
+
+function addBoxFaces(faces, cx, cy, cz, w, h, d, colorHex, sunDir, entity, isSelected, xrayColor) {
+  const hw = w*0.5, hh = h*0.5, hd = d*0.5;
+  const v = [
+    [cx-hw, cy-hh, cz-hd], [cx+hw, cy-hh, cz-hd], [cx+hw, cy+hh, cz-hd], [cx-hw, cy+hh, cz-hd],
+    [cx-hw, cy-hh, cz+hd], [cx+hw, cy-hh, cz+hd], [cx+hw, cy+hh, cz+hd], [cx-hw, cy+hh, cz+hd]
+  ];
+  const quads = [
+    { idx:[3,2,6,7], n:[0,1,0] }, { idx:[4,5,6,7], n:[0,0,1] },
+    { idx:[1,0,3,2], n:[0,0,-1] }, { idx:[5,1,2,6], n:[1,0,0] }, { idx:[0,4,7,3], n:[-1,0,0] }
+  ];
+  quads.forEach(q => {
+    const pts = q.idx.map(i => v[i]);
+    const lit = 0.42 + 0.68 * Math.max(0, vDot(q.n, sunDir));
+    faces.push({
+      pts,
+      fill: viewMode === "xray" ? "rgba(14, 30, 58, 0.28)" : shadeHex(colorHex, lit, 0.96),
+      stroke: isSelected ? "#ffffff" : (viewMode === "xray" ? (xrayColor || "#38bdf8") : shadeHex(colorHex, 1.32, 0.55)),
+      lw: isSelected ? 2.2 : (viewMode === "xray" ? 1.1 : 0.7),
+      entity
+    });
+  });
+}
+
+function addPVTableFaces(faces, cx, cz, yLift, w, d, tiltDeg, azDeg, nbStrings, baseColor, sunDir, entity, isSelected) {
+  const n = panelNormal(tiltDeg, azDeg);
+  const az = azDeg * RAD;
+  const uAxis = [Math.cos(az), 0, Math.sin(az)];
+  const vAxis = vNorm(vCross(n, uAxis));
+  const hCenter = 1.65 + yLift;
+  const hw = w * 0.5, hd = d * 0.5;
+
+  function pt(u, vv, offN=0) {
+    return [
+      cx + uAxis[0]*u + vAxis[0]*vv + n[0]*offN,
+      hCenter + uAxis[1]*u + vAxis[1]*vv + n[1]*offN,
+      cz + uAxis[2]*u + vAxis[2]*vv + n[2]*offN
+    ];
+  }
+
+  // Ombre au sol
+  const sh = [pt(-hw,-hd), pt(hw,-hd), pt(hw,hd), pt(-hw,hd)].map(p => [p[0] - sunDir[0]*0.9, 0.02, p[2] - sunDir[2]*0.9]);
+  faces.push({ pts: sh, fill: "rgba(0,0,0,0.30)", stroke: null, lw: 0, entity: null, zBias: 40 });
+
+  // Structure porteuse
+  [[-hw*0.7, -hd*0.6], [hw*0.7, -hd*0.6], [-hw*0.7, hd*0.6], [hw*0.7, hd*0.6]].forEach(([pu, pv]) => {
+    const topP = pt(pu, pv, -0.06);
+    faces.push({
+      isLine: true, pts: [[topP[0], 0.05 + yLift, topP[2]], topP],
+      stroke: viewMode === "xray" ? "rgba(56,189,248,0.45)" : "rgba(148,163,184,0.55)", lw: 1.7, entity: null
+    });
+  });
+
+  const cosInc = Math.max(0, vDot(n, sunDir));
+  const lit = 0.32 + 0.92 * cosInc;
+  const panelColor = (viewMode === "heat") ? baseColor : "#123b7a";
+
+  faces.push({
+    pts: [pt(-hw,-hd), pt(hw,-hd), pt(hw,hd), pt(-hw,hd)],
+    fill: viewMode === "xray" ? "rgba(56,189,248,0.12)" : shadeHex(panelColor, lit, 0.96),
+    stroke: isSelected ? "#ffffff" : (viewMode === "xray" ? baseColor : (cosInc > 0.7 ? "#7dd3fc" : "#38bdf8")),
+    lw: isSelected ? 2.4 : 1.15,
+    entity,
+    pvGrid: { ptFn: pt, hw, hd, rows: Math.max(2, Math.min(10, nbStrings || 4)), cols: 6, accent: baseColor }
+  });
+}
+
+function renderFrame() {
+  const r = DATA.reports[curReportIdx];
+  if (!r) return;
+
+  if (autoSpin) cam.tyaw += 0.0035;
+  cam.yaw += (cam.tyaw - cam.yaw) * 0.12;
+  cam.pitch += (cam.tpitch - cam.pitch) * 0.12;
+  cam.dist += (cam.tdist - cam.dist) * 0.12;
+  cam.tx += (cam.ttx - cam.tx) * 0.12;
+  cam.ty += (cam.tty - cam.ty) * 0.12;
+  cam.tz += (cam.ttz - cam.tz) * 0.12;
+  explodeFactor += ((exploded ? 1.0 : 0.0) - explodeFactor) * 0.12;
+
+  if (playDay) {
+    curHour += 0.035;
+    if (curHour > 20.0) curHour = 6.0;
+    document.getElementById("hourSlider").value = curHour.toFixed(1);
+    updateHourLabel();
+  }
+  animTime += 0.016;
+  updateCamBasis();
+
+  const sun = getSunState(curHour, curMonth, (r.site || {}).latitude_deg);
+  const sunDir = sun.dir;
+  const pvLift = explodeFactor * 5.2;
+  const invLift = explodeFactor * 2.0;
+
+  // Ciel dégradé
+  const grad = ctx.createRadialGradient(W*0.5, H*0.25, 30, W*0.5, H*0.5, Math.max(W, H)*0.85);
+  if (viewMode === "xray") { grad.addColorStop(0, "#07182e"); grad.addColorStop(1, "#02060f"); }
+  else { grad.addColorStop(0, sun.active ? "#0f1e3a" : "#070b18"); grad.addColorStop(1, "#040711"); }
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+  // Grille sol & Rose des vents
+  const ext = scene.extent;
+  ctx.lineWidth = 1;
+  for (let g = -Math.ceil(ext); g <= Math.ceil(ext); g += 2) {
+    const a = project([g, 0, -ext]), b = project([g, 0, ext]);
+    if (a && b) { ctx.strokeStyle = (g === 0) ? "rgba(56,189,248,0.22)" : "rgba(56,189,248,0.07)"; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    const c = project([-ext, 0, g]), d = project([ext, 0, g]);
+    if (c && d) { ctx.strokeStyle = (g === 0) ? "rgba(56,189,248,0.22)" : "rgba(56,189,248,0.07)"; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke(); }
+  }
+  [["NORD", [0, 0.1, -ext-1.8], "#38bdf8"], ["SUD (0°)", [0, 0.1, ext+1.8], "#f59e0b"], ["EST (-90°)", [ext+2.2, 0.1, 0], "#94a3b8"], ["OUEST (+90°)", [-ext-2.2, 0.1, 0], "#94a3b8"]].forEach(([txt, p, col]) => {
+    const sp = project(p);
+    if (sp) { ctx.fillStyle = col; ctx.font = "700 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(txt, sp.x, sp.y); }
+  });
+
+  // Masque d'Horizon 3D 360°
+  if (scene.horizonPts.length >= 3) {
+    const hRad = ext * 1.08, basePts = [], topPts = [];
+    scene.horizonPts.forEach(hp => {
+      const a = hp.azimuth_deg * RAD;
+      const hx = -Math.sin(a) * hRad, hz = Math.cos(a) * hRad;
+      const hy = Math.max(0.25, Math.tan(Math.max(0, hp.height_deg) * RAD) * hRad * 1.8);
+      const pb = project([hx, 0, hz]), pt = project([hx, hy, hz]);
+      if (pb && pt) { basePts.push(pb); topPts.push(pt); }
+    });
+    if (topPts.length >= 2) {
+      ctx.strokeStyle = "rgba(245,158,11,0.75)"; ctx.fillStyle = "rgba(245,158,11,0.13)"; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      topPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      for (let i = basePts.length - 1; i >= 0; i--) ctx.lineTo(basePts[i].x, basePts[i].y);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // Arc Solaire & Soleil 3D
+  const sunR = ext * 0.95;
+  ctx.strokeStyle = "rgba(253, 224, 71, 0.25)"; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  let arcOpen = false;
+  for (let h = 5.5; h <= 20.5; h += 0.4) {
+    const st = getSunState(h, curMonth, (r.site || {}).latitude_deg);
+    if (!st.active) continue;
+    const sp = project([st.dir[0]*sunR, st.dir[1]*sunR, st.dir[2]*sunR]);
+    if (sp) { if (!arcOpen) { ctx.moveTo(sp.x, sp.y); arcOpen = true; } else ctx.lineTo(sp.x, sp.y); }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  if (sun.active) {
+    const sp = project([sunDir[0]*sunR, sunDir[1]*sunR, sunDir[2]*sunR]);
+    if (sp) {
+      const sg = ctx.createRadialGradient(sp.x, sp.y, 2, sp.x, sp.y, 28);
+      sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.3, "#fde047"); sg.addColorStop(1, "rgba(245,158,11,0)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sp.x, sp.y, 28, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // Faces 3D
+  const faces = [];
+  const monthObj = (r.monthly_balances || [])[curMonth] || {};
+  const monthFactor = monthObj.E_Grid ? Math.min(1.3, (monthObj.E_Grid / Math.max((r.results_summary.e_grid_kwh_year||1)/12, 1))) : 1.0;
+  let totalLiveKw = 0;
+
+  scene.subArrays.forEach(saEnt => {
+    const sa = saEnt.data, col = dcAcColor(sa.dc_ac_ratio);
+    const isSel = selectedEntity && selectedEntity.id === saEnt.id;
+    const oris = saEnt.orientations;
+
+    // Ligne verticale de rappel en Vue Éclatée
+    if (pvLift > 0.1) {
+      faces.push({ isLine:true, pts:[[saEnt.pos[0], 0.05, saEnt.pos[2]], [saEnt.pos[0], pvLift, saEnt.pos[2]]], stroke:"rgba(56,189,248,0.3)", lw:1.0, entity:null });
+    }
+
+    // Socle + Anneau d'alerte pulsant en mode Heatmap si DC:AC >= 1.80
+    addBoxFaces(faces, saEnt.pos[0], 0.08 + pvLift, saEnt.pos[2], saEnt.w + 0.5, 0.16, saEnt.d + 0.5, isSel ? "#38bdf8" : "#1e293b", sunDir, saEnt, isSel, col);
+
+    if (oris.length >= 2) {
+      const wHalf = saEnt.w * 0.46;
+      addPVTableFaces(faces, saEnt.pos[0] - wHalf*0.58, saEnt.pos[2], pvLift, wHalf, saEnt.d, oris[0].tilt_deg||15, oris[0].azimuth_deg||0, Math.ceil((sa.nb_strings||2)/2), col, sunDir, saEnt, isSel);
+      addPVTableFaces(faces, saEnt.pos[0] + wHalf*0.58, saEnt.pos[2], pvLift, wHalf, saEnt.d, oris[1].tilt_deg||15, oris[1].azimuth_deg||0, Math.floor((sa.nb_strings||2)/2), col, sunDir, saEnt, isSel);
+    } else {
+      addPVTableFaces(faces, saEnt.pos[0], saEnt.pos[2], pvLift, saEnt.w, saEnt.d, oris[0].tilt_deg||15, oris[0].azimuth_deg||0, sa.nb_strings||4, col, sunDir, saEnt, isSel);
+    }
+
+    const nVec = panelNormal(oris[0].tilt_deg||15, oris[0].azimuth_deg||0);
+    const cosI = sun.active ? Math.max(0, vDot(nVec, sunDir)) : 0;
+    const rawDcKw = (sa.pnom_stc_kwp || 0) * cosI * 0.86 * (0.75 + 0.25*monthFactor);
+    const acCap = sa.inverter_total_pnom_kwac || rawDcKw;
+    saEnt._liveDcKw = rawDcKw;
+    saEnt._liveAcKw = Math.min(rawDcKw * 0.98, acCap);
+    saEnt._clippingNow = rawDcKw > acCap * 1.01;
+    totalLiveKw += saEnt._liveAcKw;
+  });
+
+  scene.inverters.forEach(invEnt => {
+    const isSel = selectedEntity && selectedEntity.id === invEnt.id;
+    const statusCol = dcAcColor(invEnt.maxRatio);
+    const bodyCol = (viewMode === "heat") ? statusCol : "#334155";
+    if (invLift > 0.1) {
+      faces.push({ isLine:true, pts:[[invEnt.pos[0], 0.05, invEnt.pos[2]], [invEnt.pos[0], invLift, invEnt.pos[2]]], stroke:"rgba(56,189,248,0.3)", lw:1.0, entity:null });
+    }
+    addBoxFaces(faces, invEnt.pos[0], 0.14 + invLift, invEnt.pos[2], invEnt.w + 0.5, 0.28, invEnt.d + 0.5, "#1e293b", sunDir, invEnt, isSel, "#38bdf8");
+    addBoxFaces(faces, invEnt.pos[0], 0.28 + invEnt.h*0.5 + invLift, invEnt.pos[2], invEnt.w, invEnt.h, invEnt.d, bodyCol, sunDir, invEnt, isSel, statusCol);
+    addBoxFaces(faces, invEnt.pos[0], 0.28 + invEnt.h*0.84 + invLift, invEnt.pos[2] + invEnt.d*0.51, invEnt.w*0.82, 0.18, 0.08, statusCol, [0,1,1], invEnt, false, statusCol);
+    invEnt.mpptSlots.forEach(slot => {
+      const sc = dcAcColor(slot.ratio);
+      addBoxFaces(faces, slot.pos[0], slot.pos[1] + invLift, slot.pos[2], 0.18, 0.26, 0.22, sc, [0,1,-1], invEnt, false, sc);
+    });
+  });
+
+  const gn = scene.gridNode;
+  if (gn) {
+    const isSel = selectedEntity && selectedEntity.id === gn.id;
+    addBoxFaces(faces, gn.pos[0], 0.14, gn.pos[2], gn.w+0.6, 0.28, gn.d+0.6, "#1e293b", sunDir, gn, isSel, "#38bdf8");
+    addBoxFaces(faces, gn.pos[0], 0.28+gn.h*0.5, gn.pos[2], gn.w, gn.h, gn.d, "#0f2942", sunDir, gn, isSel, "#38bdf8");
+    addBoxFaces(faces, gn.pos[0], 0.28+gn.h*0.82, gn.pos[2]+gn.d*0.52, gn.w*0.84, 0.22, 0.08, "#38bdf8", [0,1,1], gn, false, "#38bdf8");
+    faces.push({ isLine:true, pts:[[gn.pos[0]-0.7, 3.38, gn.pos[2]], [gn.pos[0], 5.6, gn.pos[2]]], stroke:"#38bdf8", lw:1.8, entity:gn });
+    faces.push({ isLine:true, pts:[[gn.pos[0]+0.7, 3.38, gn.pos[2]], [gn.pos[0], 5.6, gn.pos[2]]], stroke:"#38bdf8", lw:1.8, entity:gn });
+    faces.push({ isLine:true, pts:[[gn.pos[0]-1.1, 4.7, gn.pos[2]], [gn.pos[0]+1.1, 4.7, gn.pos[2]]], stroke:"#38bdf8", lw:1.8, entity:gn });
+  }
+
+  const projectedFaces = [];
+  const entityBounds = new Map();
+  for (const f of faces) {
+    const p2d = f.pts.map(project);
+    if (p2d.some(p => !p)) continue;
+    const zAvg = p2d.reduce((s, p) => s + p.z, 0) / p2d.length + (f.zBias || 0);
+    projectedFaces.push({ f, p2d, zAvg });
+    if (f.entity) {
+      let b = entityBounds.get(f.entity.id);
+      if (!b) { b = { entity: f.entity, minX: 1e9, minY: 1e9, maxX: -1e9, maxY: -1e9, zSum: 0, cnt: 0 }; entityBounds.set(f.entity.id, b); }
+      p2d.forEach(p => { if (p.x<b.minX) b.minX=p.x; if (p.y<b.minY) b.minY=p.y; if (p.x>b.maxX) b.maxX=p.x; if (p.y>b.maxY) b.maxY=p.y; });
+      b.zSum += zAvg; b.cnt++;
+    }
+  }
+  projectedFaces.sort((a, b) => b.zAvg - a.zAvg);
+
+  for (const { f, p2d } of projectedFaces) {
+    if (f.isLine) {
+      ctx.strokeStyle = f.stroke; ctx.lineWidth = f.lw;
+      ctx.beginPath(); ctx.moveTo(p2d[0].x, p2d[0].y); ctx.lineTo(p2d[1].x, p2d[1].y); ctx.stroke();
+      continue;
+    }
+    ctx.beginPath();
+    p2d.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.closePath();
+    if (f.fill) { ctx.fillStyle = f.fill; ctx.fill(); }
+    if (f.stroke) { ctx.strokeStyle = f.stroke; ctx.lineWidth = f.lw; ctx.stroke(); }
+
+    if (f.pvGrid) {
+      const g = f.pvGrid;
+      ctx.strokeStyle = (viewMode === "xray") ? g.accent : "rgba(186, 230, 253, 0.34)";
+      ctx.lineWidth = 0.8;
+      for (let rIdx = 1; rIdx < g.rows; rIdx++) {
+        const vv = -g.hd + (2 * g.hd * rIdx) / g.rows;
+        const a = project(g.ptFn(-g.hw, vv, 0.02)), b = project(g.ptFn(g.hw, vv, 0.02));
+        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      for (let cIdx = 1; cIdx < g.cols; cIdx++) {
+        const uu = -g.hw + (2 * g.hw * cIdx) / g.cols;
+        const a = project(g.ptFn(uu, -g.hd, 0.02)), b = project(g.ptFn(uu, g.hd, 0.02));
+        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+    }
+  }
+
+  // Halo d'alerte 3D en mode Heatmap
+  if (viewMode === "heat") {
+    const pulse = 0.55 + 0.45 * Math.sin(animTime * 4.5);
+    scene.subArrays.forEach(saEnt => {
+      if ((saEnt.data.dc_ac_ratio || 0) >= 1.80) {
+        const rad = Math.max(saEnt.w, saEnt.d) * 0.68;
+        ctx.strokeStyle = `rgba(239,68,68,${(0.45 + 0.5*pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        let started = false;
+        for (let k = 0; k <= 24; k++) {
+          const ang = (k / 24) * Math.PI * 2;
+          const p = project([saEnt.pos[0] + Math.cos(ang)*rad, 0.12 + pvLift, saEnt.pos[2] + Math.sin(ang)*rad]);
+          if (p) { if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y); }
+        }
+        ctx.stroke();
+      }
+    });
+  }
+
+  // Câbles DC 3D + Flux animé
+  const flowSpeed = sun.active ? (0.25 + 0.55 * Math.sin((sun.elevDeg / 90) * Math.PI * 0.9)) : 0.04;
+  scene.cablesDC.forEach(c => {
+    const p0 = [c.saEnt.pos[0], 0.9 + pvLift, c.saEnt.pos[2] + c.saEnt.d * 0.5];
+    const p3 = [c.avgX, 0.55 + invLift, c.invEnt.pos[2] - c.invEnt.d * 0.52];
+    const midZ = 0.5 * (p0[2] + p3[2]);
+    const p1 = [p0[0], 0.35 + pvLift * 0.85, midZ - 1.2];
+    const p2 = [p3[0], 0.35 + invLift * 1.15, midZ + 1.2];
+
+    const isSel = selectedEntity && (selectedEntity.id === c.saEnt.id || selectedEntity.id === c.invEnt.id);
+    ctx.strokeStyle = isSel ? "#ffffff" : c.color;
+    ctx.lineWidth = isSel ? 3.1 : 1.9;
+    ctx.beginPath();
+    let started = false;
+    for (let s = 0; s <= 24; s++) {
+      const p = project(bezier3(p0, p1, p2, p3, s / 24));
+      if (p) { if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y); }
+    }
+    ctx.stroke();
+
+    const hub2 = project(bezier3(p0, p1, p2, p3, 0.88));
+    if (hub2) {
+      ctx.lineWidth = 1.2;
+      c.slots.forEach(sl => {
+        const sl2 = project([sl.pos[0], sl.pos[1] + invLift, sl.pos[2]]);
+        if (sl2) { ctx.beginPath(); ctx.moveTo(hub2.x, hub2.y); ctx.lineTo(sl2.x, sl2.y); ctx.stroke(); }
+      });
+    }
+
+    if (sun.active) {
+      const nParts = Math.max(2, Math.min(5, Math.round((c.data.nb_strings || 4) / 3)));
+      for (let k = 0; k < nParts; k++) {
+        const t = (animTime * flowSpeed + k / nParts) % 1.0;
+        const pp = project(bezier3(p0, p1, p2, p3, t));
+        if (pp) {
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(pp.x, pp.y, isSel ? 3.5 : 2.5, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = c.color; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(pp.x, pp.y, isSel ? 6.5 : 4.8, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+        }
+      }
+    }
+  });
+
+  // Câbles AC 3D + Flux Triphasé
+  scene.cablesAC.forEach(c => {
+    const p0 = [c.invEnt.pos[0], 0.85 + invLift, c.invEnt.pos[2] + c.invEnt.d * 0.52];
+    const p3 = [gn.pos[0] + c.spread, 1.0, gn.pos[2] - gn.d * 0.52];
+    const midZ = 0.5 * (p0[2] + p3[2]);
+    const p1 = [p0[0], 0.3 + invLift * 0.7, midZ - 0.8];
+    const p2 = [p3[0], 0.3, midZ + 0.8];
+
+    const isSel = selectedEntity && (selectedEntity.id === c.invEnt.id || selectedEntity.id === "grid_injection");
+    ctx.strokeStyle = isSel ? "#7dd3fc" : "#38bdf8";
+    ctx.lineWidth = isSel ? 3.4 : 2.3;
+    ctx.beginPath();
+    let started = false;
+    for (let s = 0; s <= 24; s++) {
+      const p = project(bezier3(p0, p1, p2, p3, s / 24));
+      if (p) { if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y); }
+    }
+    ctx.stroke();
+
+    if (sun.active) {
+      for (let k = 0; k < 3; k++) {
+        const t = (animTime * flowSpeed * 1.15 + k / 3) % 1.0;
+        const pp = project(bezier3(p0, p1, p2, p3, t));
+        if (pp) { ctx.fillStyle = "#e0f2fe"; ctx.beginPath(); ctx.arc(pp.x, pp.y, 2.9, 0, Math.PI*2); ctx.fill(); }
+      }
+    }
+  });
+
+  // Étiquettes 3D flottantes
+  ctx.textAlign = "center";
+  scene.subArrays.forEach(saEnt => {
+    const sa = saEnt.data, p = project([saEnt.pos[0], 3.35 + pvLift, saEnt.pos[2]]);
+    if (!p) return;
+    const col = dcAcColor(sa.dc_ac_ratio);
+    const txt = `Champ #${sa.champ_id} | ${sa.nb_strings||"?"}×${sa.modules_per_string||"?"} (${fmt(sa.pnom_stc_kwp,0)}kWc)`;
+    ctx.font = "700 10.5px system-ui";
+    const tw = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = "rgba(8,14,28,0.84)";
+    ctx.strokeStyle = (selectedEntity && selectedEntity.id === saEnt.id) ? "#fff" : col;
+    ctx.lineWidth = 1.1;
+    rrect(p.x - tw/2, p.y - 12, tw, 18, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#f8fafc"; ctx.fillText(txt, p.x, p.y + 1);
+    if (saEnt._clippingNow) {
+      ctx.fillStyle = "#ef4444"; ctx.font = "800 9.5px system-ui"; ctx.fillText("⚡ CLIPPING", p.x, p.y - 16);
+    }
+  });
+
+  scene.inverters.forEach(invEnt => {
+    const inv = invEnt.data, p = project([invEnt.pos[0], invEnt.h + 1.1 + invLift, invEnt.pos[2]]);
+    if (!p) return;
+    const txt = `Ond #${inv.group_id} • ${inv.total_pnom_kwac||"?"}kWac • ${inv.total_mppt_used ?? "?"} MPPT`;
+    ctx.font = "700 10.5px system-ui";
+    const tw = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = "rgba(10,25,47,0.88)";
+    ctx.strokeStyle = (selectedEntity && selectedEntity.id === invEnt.id) ? "#fff" : "#38bdf8";
+    ctx.lineWidth = 1.2;
+    rrect(p.x - tw/2, p.y - 12, tw, 18, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7dd3fc"; ctx.fillText(txt, p.x, p.y + 1);
+  });
+
+  if (gn) {
+    const p = project([gn.pos[0], 6.0, gn.pos[2]]);
+    if (p) {
+      const ac = gn.data.ac || {};
+      const txt = `INJECTION RÉSEAU • ${fmt((r.results_summary.e_grid_kwh_year||0)/1000,1)} MWh/an • PR ${fmt(r.results_summary.pr_pct,1)}%`;
+      ctx.font = "700 11px system-ui";
+      const tw = ctx.measureText(txt).width + 14;
+      ctx.fillStyle = "rgba(6,24,42,0.92)"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.3;
+      rrect(p.x - tw/2, p.y - 12, tw, 20, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e0f2fe"; ctx.fillText(txt, p.x, p.y + 2);
+      if (ac.cable_section || ac.cable_length_m) {
+        ctx.fillStyle = "#94a3b8"; ctx.font = "600 9.5px system-ui";
+        ctx.fillText(`AC: ${ac.cable_section||""} | ${ac.cable_length_m??"?"}m | ${ac.loss_stc_pct??"?"}% STC`, p.x, p.y + 19);
+      }
+    }
+  }
+
+  pickables = Array.from(entityBounds.values()).map(b => ({ ...b, zAvg: b.zSum / b.cnt }));
+  pickables.sort((a, b) => a.zAvg - b.zAvg);
+
+  document.getElementById("sunElevLbl").textContent = sun.active ? `Hauteur ${sun.elevDeg.toFixed(1)}°` : "Nuit";
+  const pacTot = (r.system_summary || {}).pnom_ac_kwac || 1;
+  const loadPct = Math.min(100, (totalLiveKw / pacTot) * 100);
+  const clipCount = scene.subArrays.filter(s => s._clippingNow).length;
+  document.getElementById("livePowerBody").innerHTML =
+    `<div style="display:flex;justify-content:space-between;"><span>Puissance AC estim&eacute;e</span><strong style="color:#38bdf8;">${fmt(totalLiveKw,1)} kW</strong></div>` +
+    `<div style="height:6px;background:#1e293b;border-radius:4px;margin:5px 0;overflow:hidden;"><div style="height:100%;width:${loadPct.toFixed(0)}%;background:${clipCount?'#ef4444':'#22c55e'};"></div></div>` +
+    `<div style="font-size:0.71rem;color:${clipCount?'#fca5a5':'#94a3b8'};">${clipCount ? `⚠ ${clipCount} sous-champ(s) en écrêtage MPPT` : `Charge onduleurs : ${loadPct.toFixed(0)}%`}</div>`;
+
+  requestAnimationFrame(renderFrame);
+}
+
+// =============================================================================
+// INTERACTIONS SOURIS
+// =============================================================================
+let dragMode = null, lx = 0, ly = 0, downX = 0, downY = 0;
+
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("mousedown", e => {
+  dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
+  lx = downX = e.clientX; ly = downY = e.clientY;
+  autoSpin = false; document.getElementById("btnSpin").classList.remove("active");
+});
+
+window.addEventListener("mousemove", e => {
+  if (dragMode) {
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    if (dragMode === "orbit") {
+      cam.tyaw -= dx * 0.007;
+      cam.tpitch = Math.max(0.08, Math.min(1.48, cam.tpitch + dy * 0.007));
+    } else {
+      const s = cam.dist * 0.0018;
+      cam.ttx -= camBasis.right[0]*dx*s - camBasis.up[0]*dy*s;
+      cam.ttz -= camBasis.right[2]*dx*s - camBasis.up[2]*dy*s;
+    }
+    tooltip.style.display = "none";
+    return;
+  }
+  const mx = e.clientX, my = e.clientY;
+  const hit = pickables.find(b => mx >= b.minX - 6 && mx <= b.maxX + 6 && my >= b.minY - 6 && my <= b.maxY + 6);
+  hoveredEntity = hit ? hit.entity : null;
+  canvas.style.cursor = hoveredEntity ? "pointer" : "grab";
+  if (hoveredEntity) {
+    tooltip.style.display = "block";
+    tooltip.style.left = Math.min(W - 295, mx + 14) + "px";
+    tooltip.style.top = Math.min(H - 125, my + 14) + "px";
+    tooltip.innerHTML = buildTooltipHtml(hoveredEntity);
+  } else {
+    tooltip.style.display = "none";
+  }
+});
+
+window.addEventListener("mouseup", e => {
+  if (dragMode && Math.hypot(e.clientX - downX, e.clientY - downY) < 5 && hoveredEntity) {
+    selectedEntity = hoveredEntity; curTab = "sel"; updateTabsUI(); renderInspector();
+  }
+  dragMode = null;
+});
+
+canvas.addEventListener("dblclick", () => {
+  if (hoveredEntity && hoveredEntity.pos) {
+    cam.ttx = hoveredEntity.pos[0]; cam.ttz = hoveredEntity.pos[2]; cam.tdist = 18;
+  }
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.tdist = Math.max(10, Math.min(115, cam.tdist * (1 + e.deltaY * 0.001)));
+}, { passive: false });
+
+function buildTooltipHtml(ent) {
+  if (ent.type === "sub_array") {
+    const sa = ent.data;
+    return `<div class="tt-title">Champ #${sa.champ_id} &bull; ${esc(sa.name)}</div>
+      <div>${sa.nb_modules} modules (${fmt(sa.pnom_stc_kwp,1)} kWc) &bull; ${sa.nb_strings}&times;${sa.modules_per_string}</div>
+      <div>${sa.nb_mppt||"?"} MPPT (${fmt(sa.strings_per_mppt,2)} ch/MPPT) &bull; DC:AC <strong>${fmt(sa.dc_ac_ratio,2)}</strong></div>
+      <div>Umpp=${sa.umpp_50c_v||"?"}V | Impp=${sa.impp_50c_a||"?"}A | Rdc=${sa.dc_resistance_mohm||"?"}m&Omega;</div>
+      <div style="color:#94a3b8;margin-top:3px;">Clic : inspecter &bull; Double-clic : centrer</div>`;
+  }
+  if (ent.type === "inverter") {
+    const inv = ent.data;
+    return `<div class="tt-title">Onduleur Physique #${inv.group_id}</div>
+      <div>${esc(inv.manufacturer)} ${esc(inv.model)}</div>
+      <div>${inv.total_pnom_kwac} kWac &bull; ${inv.total_mppt_used ?? "?"} MPPT &bull; ${inv.total_modules} mod.</div>
+      <div>Champs : ${(inv.champ_ids||[]).map(c=>"#"+c).join(", ")} | Ratio ${fmt(inv.dc_ac_ratio_global,2)}</div>`;
+  }
+  const ac = ent.data.ac || {};
+  return `<div class="tt-title">TGBT &amp; Point d'Injection R&eacute;seau</div>
+    <div>Tension : ${esc(ac.voltage||"400 Vac")} &bull; Perte AC : ${ac.loss_stc_pct??"?"}% STC</div>
+    <div>C&acirc;bles : ${esc(ac.cable_section||"—")} (${ac.cable_length_m??"?"} m)</div>`;
+}
+
+// =============================================================================
+// INSPECTEUR 100% DES DONNÉES
+// =============================================================================
+function renderInspector() {
+  const r = DATA.reports[curReportIdx];
+  const el = document.getElementById("tabBody");
+  if (!r) return;
+
+  if (curTab === "sel") {
+    if (!selectedEntity) { el.innerHTML = "<div class='hint'>Cliquez sur un champ PV, un onduleur ou le poste d'injection dans la sc&egrave;ne 3D.</div>"; return; }
+    if (selectedEntity.type === "sub_array") {
+      const sa = selectedEntity.data;
+      const vocCold = sa.umpp_50c_v ? Math.round(sa.umpp_50c_v * 1.43) : null;
+      const oriStr = (sa.orientations_deg||[]).map(o => `${o.tilt_deg}° / ${o.azimuth_deg}°`).join(" & ");
+      el.innerHTML = `
+        <div class="sec-hdr">Sous-Champ PV #${sa.champ_id}</div>
+        <div class="kv"><span class="k">Nom</span><span class="v">${esc(sa.name)}</span></div>
+        <div class="kv"><span class="k">Orientation</span><span class="v">${esc(sa.orientation_label)} (${esc(oriStr)})</span></div>
+        ${sa.mixed_orientation_split && Object.keys(sa.mixed_orientation_split).length ? `<div class="kv"><span class="k">R&eacute;partition mixte</span><span class="v">${esc(JSON.stringify(sa.mixed_orientation_split))}</span></div>` : ""}
+        <div class="sec-hdr">Modules &amp; Cha&icirc;nes</div>
+        <div class="kv"><span class="k">Module</span><span class="v">${esc(sa.module_manufacturer)} ${esc(sa.module_model)}</span></div>
+        <div class="kv"><span class="k">Puissance unitaire</span><span class="v">${sa.module_pnom_wp||"?"} Wc</span></div>
+        <div class="kv"><span class="k">Nombre de modules</span><span class="v">${sa.nb_modules} unit&eacute;s (${fmt(sa.pnom_stc_kwp,2)} kWc)</span></div>
+        <div class="kv"><span class="k">Configuration</span><span class="v">${sa.nb_strings} cha&icirc;nes &times; ${sa.modules_per_string} en s&eacute;rie</span></div>
+        <div class="kv"><span class="k">Pmpp / Umpp / Impp (${sa.operating_temp_c||50}°C)</span><span class="v">${sa.pmpp_50c_kwp||"?"} kWc / ${sa.umpp_50c_v||"?"} V / ${sa.impp_50c_a||"?"} A</span></div>
+        <div class="kv"><span class="k">Voc estim&eacute; &agrave; -10°C</span><span class="v" style="color:${vocCold>=960?'#fde047':'#4ade80'}">${vocCold?vocCold+' V':'—'} (max ${sa.vmax_mppt_v||'?'} V)</span></div>
+        <div class="sec-hdr">Raccordement MPPT &amp; Onduleur</div>
+        <div class="kv"><span class="k">Onduleur physique</span><span class="v">Ond #${sa.physical_inverter_group} &mdash; ${esc(sa.inverter_model)}</span></div>
+        <div class="kv"><span class="k">Entr&eacute;es MPPT</span><span class="v">${sa.nb_mppt||"?"} MPPT (${sa.mppt_share_pct||"?"}% | ${sa.inverter_unit_fraction||"?"} u.)</span></div>
+        <div class="kv"><span class="k">Cha&icirc;nes / MPPT</span><span class="v">${fmt(sa.strings_per_mppt,2)}</span></div>
+        <div class="kv"><span class="k">Pnom AC / Pmax</span><span class="v">${sa.inverter_total_pnom_kwac||"?"} kWac / ${sa.pmax_kwac||"—"} kWac</span></div>
+        <div class="kv"><span class="k">Plage tension MPPT</span><span class="v">${esc(sa.voltage_range_v)}</span></div>
+        <div class="kv"><span class="k">Ratio DC:AC</span><span class="v" style="color:${dcAcColor(sa.dc_ac_ratio)}">${fmt(sa.dc_ac_ratio,2)}</span></div>
+        <div class="kv"><span class="k">Partage PNom MPPT</span><span class="v">${sa.pnom_sharing_mppt ? "Oui" : "Non"}</span></div>
+        <div class="sec-hdr">C&acirc;blage DC</div>
+        <div class="kv"><span class="k">R&eacute;sistance globale champ</span><span class="v">${sa.dc_resistance_mohm??"?"} m&Omega;</span></div>
+        <div class="kv"><span class="k">Fraction pertes DC (STC)</span><span class="v">${sa.dc_loss_stc_pct??"?"} %</span></div>
+      `;
+    } else if (selectedEntity.type === "inverter") {
+      const inv = selectedEntity.data, linked = selectedEntity.linkedChamps || [];
+      el.innerHTML = `
+        <div class="sec-hdr">Onduleur Physique #${inv.group_id}</div>
+        <div class="kv"><span class="k">Fabricant</span><span class="v">${esc(inv.manufacturer)}</span></div>
+        <div class="kv"><span class="k">Mod&egrave;le</span><span class="v">${esc(inv.model)}</span></div>
+        <div class="kv"><span class="k">Unit&eacute;s / Puissance AC</span><span class="v">${inv.nb_units||1} u. &bull; ${inv.total_pnom_kwac} kWac</span></div>
+        <div class="kv"><span class="k">Puissance DC raccord&eacute;e</span><span class="v">${fmt(inv.total_pnom_dc_kwp,1)} kWc (${inv.total_modules} mod.)</span></div>
+        <div class="kv"><span class="k">MPPT utilis&eacute;s</span><span class="v">${inv.total_mppt_used ?? "?"} MPPT</span></div>
+        <div class="kv"><span class="k">Ratio DC:AC global</span><span class="v" style="color:${dcAcColor(inv.dc_ac_ratio_global)}">${fmt(inv.dc_ac_ratio_global,3)}</span></div>
+        <div class="sec-hdr">Champs Raccord&eacute;s (${linked.length})</div>
+        ${linked.map(sa => `
+          <div style="background:rgba(30,41,59,0.65);border-left:3px solid ${dcAcColor(sa.dc_ac_ratio)};padding:7px 9px;border-radius:6px;margin-bottom:7px;cursor:pointer;" onclick="focusSubArray(${sa.champ_id})">
+            <div style="font-weight:700;font-size:0.8rem;">Champ #${sa.champ_id} &mdash; ${esc(sa.name)}</div>
+            <div style="font-size:0.73rem;color:#cbd5e1;">${sa.nb_strings ?? "?"}&times;${sa.modules_per_string ?? "?"} (${fmt(sa.pnom_stc_kwp,1)} kWc) | ${sa.nb_mppt ?? "?"} MPPT | DC:AC <strong>${fmt(sa.dc_ac_ratio,2)}</strong> | Rdc ${sa.dc_resistance_mohm ?? "?"}m&Omega;</div>
+          </div>`).join("")}
+      `;
+    } else {
+      const ac = (r.losses_params||{}).ac_cabling || {}, st = r.site || {};
+      el.innerHTML = `
+        <div class="sec-hdr">Point d'Injection &amp; C&acirc;blage AC</div>
+        <div class="kv"><span class="k">Tension injection</span><span class="v">${esc(ac.voltage||"—")}</span></div>
+        <div class="kv"><span class="k">Section c&acirc;bles AC</span><span class="v">${esc(ac.cable_section||"—")}</span></div>
+        <div class="kv"><span class="k">Longueur AC</span><span class="v">${ac.cable_length_m??"—"} m</span></div>
+        <div class="kv"><span class="k">Perte AC aux STC</span><span class="v">${ac.loss_stc_pct??"—"} %</span></div>
+        <div class="sec-hdr">Site &amp; M&eacute;t&eacute;o</div>
+        <div class="kv"><span class="k">Projet</span><span class="v">${esc(r.metadata.project)}</span></div>
+        <div class="kv"><span class="k">Variante</span><span class="v">${esc(r.metadata.variant)}</span></div>
+        <div class="kv"><span class="k">Site / Pays</span><span class="v">${esc(st.site_name)} (${esc(st.country)})</span></div>
+        <div class="kv"><span class="k">GPS / Altitude</span><span class="v">${st.latitude_deg}° / ${st.longitude_deg}° / ${st.altitude_m} m</span></div>
+        <div class="kv"><span class="k">Alb&eacute;do / Fuseau</span><span class="v">${st.albedo} / ${esc(st.timezone)}</span></div>
+        <div class="kv"><span class="k">M&eacute;t&eacute;o</span><span class="v">${esc(st.weather_source)}</span></div>
+        <div class="sec-hdr">Totaux Centrale</div>
+        <div class="kv"><span class="k">Surface modules / cellules</span><span class="v">${(r.system_totals||{}).module_area_m2||"—"} m² / ${(r.system_totals||{}).cell_area_m2||"—"} m²</span></div>
+        <div class="kv"><span class="k">Normalis&eacute;s (Yf / Lc / Ls)</span><span class="v">${r.results_summary.yf_kwh_kwp_day??"—"} / ${r.results_summary.lc_kwh_kwp_day??"—"} / ${r.results_summary.ls_kwh_kwp_day??"—"}</span></div>
+      `;
+    }
+  } else if (curTab === "loss") {
+    const lp = r.losses_params || {}, ld = r.loss_diagram || [], ms = r.monthly_balances || [];
+    el.innerHTML = `
+      <div class="sec-hdr">Param&egrave;tres Pertes Champ</div>
+      <div class="kv"><span class="k">Thermique Uc / Uv</span><span class="v">${lp.thermal_uc_w_m2k??"—"} W/m²K / ${lp.thermal_uv_w_m2k_ms??"—"}</span></div>
+      <div class="kv"><span class="k">Encrassement / LID</span><span class="v">${lp.soiling_loss_pct??"—"}% / ${lp.lid_loss_pct??"—"}%</span></div>
+      <div class="kv"><span class="k">Qualit&eacute; / Mismatch mod. / str.</span><span class="v">${lp.module_quality_loss_pct??"—"}% / ${lp.mismatch_module_pct??"—"}% / ${lp.mismatch_string_pct??"—"}%</span></div>
+      <div class="kv"><span class="k">IAM</span><span class="v">${esc(lp.iam_model||"—")} (${(lp.iam_profile||[]).length} pts)</span></div>
+      <div class="sec-hdr">Cascade Compl&egrave;te des Pertes (${ld.length} &eacute;tapes)</div>
+      ${ld.map(s => {
+        if (s.kind === "loss_pct") {
+          const c = s.pct < 0 ? "#f87171" : (s.pct > 0 ? "#4ade80" : "#94a3b8");
+          return `<div class="kv"><span class="k">${esc(s.label)}</span><span class="v" style="color:${c}">${s.pct>0?'+':''}${fmt(s.pct,2)}%</span></div>`;
+        }
+        return `<div class="kv" style="background:rgba(56,189,248,0.08);padding:3px 5px;"><span class="k" style="color:#e2e8f0;font-weight:700;">${esc(s.label)}</span><span class="v" style="color:#38bdf8;">${fmt(s.value, s.unit==='%'?2:0)} ${esc(s.unit)}</span></div>`;
+      }).join("")}
+      <div class="sec-hdr">Bilan Mensuel</div>
+      <table class="mini-table"><thead><tr><th>Mois</th><th>GlobInc</th><th>T°C</th><th>E_Grid</th><th>PR</th></tr></thead><tbody>
+        ${ms.map(m => `<tr><td>${m.month.slice(0,3)}</td><td>${fmt(m.GlobInc,1)}</td><td>${fmt(m.T_Amb,1)}</td><td>${fmt(m.E_Grid,0)}</td><td>${fmt((m.PR||0)*100,1)}%</td></tr>`).join("")}
+        ${r.annual_balance ? `<tr style="font-weight:700;color:#38bdf8;"><td>An</td><td>${fmt(r.annual_balance.GlobInc,1)}</td><td>${fmt(r.annual_balance.T_Amb,1)}</td><td>${fmt(r.annual_balance.E_Grid,0)}</td><td>${fmt((r.annual_balance.PR||0)*100,1)}%</td></tr>` : ""}
+      </tbody></table>
+    `;
+  } else if (curTab === "audit") {
+    const fs = r.audit_findings || [];
+    el.innerHTML = `
+      <div class="sec-hdr">Scores Qualit&eacute;</div>
+      <div class="kv"><span class="k">Compl&eacute;tude Extraction</span><span class="v" style="color:#4ade80;">${r.extraction_score_pct}%</span></div>
+      <div class="kv"><span class="k">Score Conception PV</span><span class="v" style="color:#38bdf8;">${r.pv_design_score} / 100</span></div>
+      <div class="kv"><span class="k">Fichier source</span><span class="v">${esc(r.source_file)}</span></div>
+      <div class="kv"><span class="k">Version / Simulation</span><span class="v">PVsyst V${esc(r.metadata.pvsyst_version)} (${esc(r.metadata.simulation_date)})</span></div>
+      <div class="sec-hdr">Constats d'Audit (${fs.length})</div>
+      ${fs.map(f => `<div style="margin:6px 0;padding:7px 9px;background:rgba(15,23,42,0.7);border-radius:7px;border:1px solid rgba(148,163,184,0.16);">
+        <span class="pill ${f.severity}">${f.severity}</span> <strong style="font-size:0.74rem;color:#cbd5e1;">${esc(f.category)}</strong>
+        <div style="font-size:0.78rem;margin-top:4px;color:#e2e8f0;">${esc(f.message)}</div>
+      </div>`).join("")}
+      ${DATA.duplicates && DATA.duplicates.length ? `<div class="sec-hdr">Doublons Flotte</div>` + DATA.duplicates.map(d => `<div class="hint" style="color:#fde047;">${esc(d.file_a)} &harr; ${esc(d.file_b)} (${fmt(d.e_grid_kwh,0)} kWh/an)</div>`).join("") : ""}
+    `;
+  } else {
+    const sc = (r.extracted_charts||{}).daily_io_scatter;
+    const hs = (r.extracted_charts||{}).power_distribution_histogram;
+    let html = "";
+    if (sc && sc.points && sc.points.length) {
+      const mx = (sc.axis_bounds||{}).x_max || 10, my = (sc.axis_bounds||{}).y_max || 1;
+      html += `<div class="sec-hdr">Entr&eacute;e/Sortie Journalier (${sc.point_count} pts | R²=${(sc.linear_fit||{}).r2??"—"})</div>
+        <svg viewBox="0 0 340 160" width="100%" height="160"><rect x="34" y="8" width="296" height="130" fill="#070d1d" stroke="#334155"/>` +
+        sc.points.map(p => `<circle cx="${(34+p.glob_inc_kwh_m2_day/mx*296).toFixed(1)}" cy="${(138-p.e_grid_day/my*130).toFixed(1)}" r="1.7" fill="none" stroke="#38bdf8"/>`).join("") +
+        `<text x="30" y="16" fill="#94a3b8" font-size="8.5" text-anchor="end">${my}</text><text x="328" y="152" fill="#94a3b8" font-size="8.5" text-anchor="end">${mx} kWh/m²/j</text></svg>`;
+    }
+    if (hs && hs.bins && hs.bins.length) {
+      const mx = (hs.axis_bounds||{}).x_max_kw || 1, my = (hs.axis_bounds||{}).y_max_mwh || 1;
+      html += `<div class="sec-hdr">Distribution Puissance (${hs.bin_count} classes de ${hs.class_width_kw} kW | &Sigma;=${fmt(hs.sum_energy_mwh,1)} MWh)</div>
+        <svg viewBox="0 0 340 160" width="100%" height="160"><rect x="34" y="8" width="296" height="130" fill="#070d1d" stroke="#334155"/>` +
+        hs.bins.map(b => {
+          const x0 = 34 + b.p_min_kw/mx*296, x1 = 34 + b.p_max_kw/mx*296, bh = b.energy_mwh/my*130;
+          return `<rect x="${x0.toFixed(1)}" y="${(138-bh).toFixed(1)}" width="${Math.max(1.2,x1-x0).toFixed(1)}" height="${bh.toFixed(1)}" fill="#a78bfa"/>`;
+        }).join("") +
+        `<text x="30" y="16" fill="#94a3b8" font-size="8.5" text-anchor="end">${my}</text><text x="328" y="152" fill="#94a3b8" font-size="8.5" text-anchor="end">${mx} kW</text></svg>`;
+    }
+    if (scene.horizonPts.length) {
+      const mxH = Math.max(8, ...scene.horizonPts.map(p=>p.height_deg))*1.2;
+      let d = "M 34 110 "; scene.horizonPts.forEach(p => d += `L ${(34+(p.azimuth_deg+180)/360*296).toFixed(1)} ${(110-p.height_deg/mxH*95).toFixed(1)} `); d += "L 330 110 Z";
+      html += `<div class="sec-hdr">Profil d'Horizon (${scene.horizonPts.length} pts | H.moy=${r.horizon.avg_height_deg}°)</div>
+        <svg viewBox="0 0 340 125" width="100%" height="125"><rect x="34" y="8" width="296" height="102" fill="#070d1d" stroke="#334155"/><path d="${d}" fill="rgba(245,158,11,0.3)" stroke="#f59e0b" stroke-width="1.6"/></svg>`;
+    }
+    el.innerHTML = html || "<div class='hint'>Aucun diagramme extrait dans ce fichier JSON.</div>";
+  }
+}
+
+function setMode(m) {
+  viewMode = m;
+  ["Real","Heat","Xray"].forEach(k => document.getElementById("mode"+k).classList.remove("active"));
+  document.getElementById("mode" + m[0].toUpperCase() + m.slice(1)).classList.add("active");
+}
+function toggleExploded() {
+  exploded = !exploded;
+  document.getElementById("btnExplode").classList.toggle("active", exploded);
+}
+function setCam(preset) {
+  autoSpin = false; document.getElementById("btnSpin").classList.remove("active");
+  const e = scene.extent;
+  if (preset === "iso") { cam.tyaw = -0.58; cam.tpitch = 0.56; cam.tdist = Math.max(32, e*1.65); cam.ttx = 0; cam.tty = 0.8; cam.ttz = 1.5; }
+  if (preset === "top") { cam.tyaw = 0.0; cam.tpitch = 1.46; cam.tdist = Math.max(38, e*1.85); cam.ttx = 0; cam.tty = 0; cam.ttz = 0.5; }
+  if (preset === "inv") { cam.tyaw = -0.35; cam.tpitch = 0.38; cam.tdist = 18; cam.ttx = 0; cam.tty = 1.4; cam.ttz = 2.5; }
+  if (preset === "pv")  { cam.tyaw = 0.45; cam.tpitch = 0.48; cam.tdist = 22; cam.ttx = 0; cam.tty = 1.6; cam.ttz = -8.0; }
+}
+function toggleSpin() { autoSpin = !autoSpin; document.getElementById("btnSpin").classList.toggle("active", autoSpin); }
+function toggleInspector() {
+  const ins = document.getElementById("inspector");
+  ins.classList.toggle("collapsed");
+  document.getElementById("btnPanel").classList.toggle("active", !ins.classList.contains("collapsed"));
+}
+function switchTab(t) { curTab = t; updateTabsUI(); renderInspector(); }
+function updateTabsUI() {
+  const keys = ["sel","loss","audit","charts"];
+  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", keys[i] === curTab));
+}
+function focusSubArray(cid) {
+  const ent = scene.subArrays.find(s => s.data.champ_id === cid);
+  if (ent) { selectedEntity = ent; cam.ttx = ent.pos[0]; cam.ttz = ent.pos[2]; cam.tdist = 17; curTab = "sel"; updateTabsUI(); renderInspector(); }
+}
+function togglePlay() {
+  playDay = !playDay;
+  document.getElementById("btnPlay").innerHTML = playDay ? "&#10074;&#10074; Pause" : "&#9654; Simuler Journ&eacute;e";
+  document.getElementById("btnPlay").classList.toggle("active", playDay);
+}
+function updateHourLabel() {
+  const hh = Math.floor(curHour), mm = Math.round((curHour - hh) * 60);
+  document.getElementById("hourLbl").textContent = `${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+}
+function selectMonth(mIdx) {
+  curMonth = mIdx;
+  document.querySelectorAll(".mpill").forEach((el, i) => el.classList.toggle("active", i === mIdx));
+  const r = DATA.reports[curReportIdx];
+  const row = (r.monthly_balances || [])[mIdx];
+  document.getElementById("monthSummary").innerHTML = row
+    ? `<strong>${row.month}</strong> : E_Grid <strong style="color:#38bdf8">${fmt(row.E_Grid,0)} kWh</strong> &bull; GlobInc ${fmt(row.GlobInc,1)} kWh/m² &bull; T ${fmt(row.T_Amb,1)}°C &bull; PR <strong style="color:#fde047">${fmt((row.PR||0)*100,1)}%</strong>`
+    : "";
+}
+
+function loadProject(idx) {
+  curReportIdx = idx;
+  const r = DATA.reports[idx];
+  if (!r) return;
+  buildScene(r);
+  document.getElementById("hudSite").textContent = (r.metadata.project || r.source_file).slice(0, 26);
+  document.getElementById("hudScore").textContent = `Ext ${r.extraction_score_pct}%`;
+  document.getElementById("hudKpis").innerHTML = `
+    <div class="kpi-mini"><div class="k">DC / AC</div><div class="v cyan">${fmt(r.system_summary.pnom_dc_kwp,0)} / ${fmt(r.system_summary.pnom_ac_kwac,0)} kW</div></div>
+    <div class="kpi-mini"><div class="k">Ratio DC:AC</div><div class="v amber">${fmt(r.system_summary.dc_ac_ratio,2)}</div></div>
+    <div class="kpi-mini"><div class="k">E_Grid</div><div class="v ok">${fmt((r.results_summary.e_grid_kwh_year||0)/1000,1)} MWh</div></div>
+    <div class="kpi-mini"><div class="k">PR / Prod.</div><div class="v">${fmt(r.results_summary.pr_pct,1)}% | ${fmt(r.results_summary.specific_yield_kwh_kwp_year,0)}</div></div>
+    <div class="kpi-mini"><div class="k">Architecture</div><div class="v">${scene.inverters.length} ond. | ${scene.subArrays.length} ch.</div></div>
+    <div class="kpi-mini"><div class="k">Design PV</div><div class="v">${r.pv_design_score}/100</div></div>
+  `;
+  selectMonth(curMonth);
+  renderInspector();
+}
+
+const projSel = document.getElementById("projSel");
+DATA.reports.forEach((r, i) => {
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = `${r.metadata.project || r.source_file} (${r.system_summary.pnom_dc_kwp||"?"} kWc | ${(r.sub_arrays||[]).length} ch.)`;
+  projSel.appendChild(o);
+});
+projSel.addEventListener("change", () => loadProject(Number(projSel.value)));
+
+const mNames = ["Jan","Fév","Mar","Avr","Mai","Jun","Jui","Aoû","Sep","Oct","Nov","Déc"];
+document.getElementById("monthPills").innerHTML = mNames.map((n, i) => `<span class="mpill ${i===curMonth?'active':''}" onclick="selectMonth(${i})">${n}</span>`).join("");
+document.getElementById("hourSlider").addEventListener("input", e => { curHour = parseFloat(e.target.value); updateHourLabel(); });
+
+if (DATA.reports.length) { loadProject(0); updateHourLabel(); requestAnimationFrame(renderFrame); }
+</script>
+<script>
+/* Ajout du portfolio : commande tactile du synoptique 3D (l'application ne gère que la souris).
+   Un doigt tourne la vue, un appui inspecte un élément, deux doigts déplacent la vue et zooment.
+   Les gestes sont traduits en événements souris, que l'application traite normalement. */
+(function () {
+  var c = document.querySelector('canvas');
+  if (!c || !('ontouchstart' in window)) return;
+  c.style.touchAction = 'none';
+  var pos = null, pinch = 0;
+  function send(target, type, x, y, shift) {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, shiftKey: !!shift }));
+  }
+  function point(t) {
+    return t.length > 1 ? [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2] : [t[0].clientX, t[0].clientY];
+  }
+  function gap(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function begin(t) {
+    pos = point(t);
+    send(window, 'mousemove', pos[0], pos[1]);
+    send(c, 'mousedown', pos[0], pos[1], t.length > 1);
+    pinch = t.length > 1 ? gap(t) : 0;
+  }
+  function finish() {
+    if (!pos) return;
+    send(window, 'mouseup', pos[0], pos[1]);
+    pos = null;
+  }
+  c.addEventListener('touchstart', function (e) { e.preventDefault(); finish(); begin(e.touches); }, { passive: false });
+  c.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    if (!pos) return;
+    var t = e.touches;
+    pos = point(t);
+    send(window, 'mousemove', pos[0], pos[1]);
+    if (t.length > 1 && pinch) {
+      var g = gap(t);
+      c.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: pos[0], clientY: pos[1], deltaY: (pinch - g) * 4 }));
+      pinch = g;
+    }
+  }, { passive: false });
+  c.addEventListener('touchend', function (e) {
+    e.preventDefault();
+    finish();
+    if (e.touches.length) begin(e.touches);
+  }, { passive: false });
+  c.addEventListener('touchcancel', finish);
+})();
+</script>
+</body>
+</html>

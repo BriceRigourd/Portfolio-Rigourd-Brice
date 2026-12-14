@@ -15,6 +15,8 @@
  *   docs/en/<slug>.html             pages anglaises
  *   docs/assets/img/                images renommées
  *   docs/assets/js/                 dc-lite.js (démos) et site.js (petits comportements)
+ *   docs/demo/                      démos autonomes copiées telles quelles depuis source/demo/
+ *                                   (synoptique 3D de PV-Sentinel, chargé dans une iframe isolée)
  *   docs/ia.html, llms.txt, llms-full.txt, resume.json (+ en/)  profil pour les IA et les ATS,
  *                                   généré par tools/ia.mjs depuis source/ia/profil.json
  */
@@ -119,6 +121,8 @@ function relativeHref(from, to) {
 function rewrite(text, page) {
   const prefix = page.en ? '../' : '';
   text = text.replace(/\/_blob\/([0-9a-f]{32})/g, (_, id) => prefix + 'assets/img/' + images.get(id).name);
+  // Démos autonomes (source/demo/ → docs/demo/) : écrites « demo/… » dans les planches.
+  text = text.replace(/((?:href|data-embed-src)=")demo\//g, `$1${prefix}demo/`);
   text = text.replace(/href="([A-Za-z0-9_\-/]+)\.dc\.html(#[^"]*)?"/g, (all, base, hash) => {
     const target = byBase.get(base.replace(/^\.?\//, ''));
     if (!target) {
@@ -178,6 +182,7 @@ for (const f of fs.readdirSync(STATIC)) {
   fs.copyFileSync(path.join(STATIC, f), dest);
 }
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+if (fs.existsSync(path.join(SRC, 'demo'))) fs.cpSync(path.join(SRC, 'demo'), path.join(OUT, 'demo'), { recursive: true });
 
 for (const page of boards) {
   fs.writeFileSync(path.join(OUT, page.out), pageHtml(page));

@@ -1,7 +1,8 @@
 /*
  * site.js — comportements des pages statiques qui n'avaient pas de code dans le canvas :
  *   - « Copier l'adresse » copie l'e-mail du lien mailto voisin ;
- *   - un bouton qui contient une image (couvertures des documents) l'affiche en grand.
+ *   - un bouton qui contient une image (couvertures des documents) l'affiche en grand ;
+ *   - un bouton data-embed-src charge une démo autonome (synoptique 3D) à sa place.
  */
 (function () {
   'use strict';
@@ -69,10 +70,31 @@
     else window.open(src, '_blank', 'noopener');
   }
 
+  // Démo intégrée (synoptique 3D) : chargée seulement au clic, dans une iframe isolée, affichée à sa
+  // taille d'origine puis réduite à la largeur disponible, pour garder la mise en page de l'application.
+  function setupEmbed(btn) {
+    btn.addEventListener('click', function () {
+      var box = btn.parentNode;
+      var w = Number(btn.getAttribute('data-embed-width')) || 1280;
+      var h = Number(btn.getAttribute('data-embed-height')) || 760;
+      var frame = document.createElement('iframe');
+      frame.src = btn.getAttribute('data-embed-src');
+      frame.title = btn.getAttribute('data-embed-title') || '';
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.setAttribute('style', 'position: absolute; top: 0; left: 0; width: ' + w + 'px; height: ' + h + 'px; border: 0; transform-origin: 0 0');
+      function fit() { frame.style.transform = 'scale(' + box.clientWidth / w + ')'; }
+      box.replaceChild(frame, btn);
+      fit();
+      window.addEventListener('resize', fit);
+      frame.focus();
+    });
+  }
+
   var buttons = document.querySelectorAll('button');
   for (var i = 0; i < buttons.length; i++) {
     var btn = buttons[i];
     if (btn.closest('#dc-root')) continue;
+    if (btn.hasAttribute('data-embed-src')) { setupEmbed(btn); continue; }
     var img = btn.querySelector('img');
     if (img) {
       btn.addEventListener('click', (function (b, im) {
