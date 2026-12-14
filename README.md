@@ -8,6 +8,7 @@ Le site est généré à partir du canvas Design du portfolio (une page HTML par
 ```
 source/project/   export du canvas : canvas.json et une planche .dc.html par page (suffixe EN = anglais)
 source/blobs/     images du canvas, nommées d'après leur identifiant /_blob/<id>
+source/demo/      démos autonomes copiées telles quelles dans docs/demo/ (synoptique 3D de PV-Sentinel, données fictives)
 source/ia/        profil.json : profil complet (FR et EN), source unique de la page IA et des formats pour les IA et les ATS
 tools/convert.mjs script de conversion canvas → site statique
 tools/ia.mjs      génère depuis profil.json : ia.html, llms.txt, llms-full.txt (Markdown), resume.json (JSON Resume)
