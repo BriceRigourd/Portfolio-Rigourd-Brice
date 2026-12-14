@@ -47,7 +47,7 @@ footer b{color:#F2F2EE}
   "@type": "ProfilePage",
   "url": "https://bricerigourd.github.io/Portfolio-Rigourd-Brice/ia.html",
   "inLanguage": "fr",
-  "dateModified": "2026-10-30",
+  "dateModified": "2026-12-14",
   "mainEntity": {
     "@type": "Person",
     "name": "Brice Rigourd",
@@ -140,6 +140,8 @@ footer b{color:#F2F2EE}
       "regex",
       "logging",
       "packaging",
+      "pydantic",
+      "Typer",
       "PySide6",
       "QML",
       "Tkinter",
@@ -339,6 +341,20 @@ footer b{color:#F2F2EE}
 </article>
 
 <h2>Projets personnels (Labo)</h2>
+<section class="project" aria-label="PV-Sentinel, contrôle qualité automatique des études PVsyst">
+<h4>PV-Sentinel, contrôle qualité automatique des études PVsyst</h4>
+<p class="meta">Depuis octobre 2026, en cours (version 0.1)</p>
+<p>Outil indépendant qui lit les rapports PVsyst en PDF, en extrait toutes les hypothèses et repère les études fausses avant qu'elles ne faussent la production attendue d'une centrale.</p>
+<ul>
+<li>Lecture des rapports PVsyst 7.0 à 8, en français et en anglais : plus de 150 champs, jusqu'à 25 sous-champs, orientations mixtes, trackers et bifacial ; trois moteurs PDF (PDFium, pdfplumber, pypdf).</li>
+<li>83 contrôles en 10 familles, chacun avec une référence (aide PVsyst 8, IEC 61724, IEC 62548, IEC 61853, EN 50530, NF C 15-100, UTE C15-712-1, IEA PVPS Task 13) et l'endroit où corriger dans PVsyst ; recalculs physiques indépendants.</li>
+<li>Testé en local sur un corpus privé de vrais rapports, jamais publié ; environ 36 ms pour lire un rapport de 8 pages, 600 rapports contrôlés en 15 s sur 2 cœurs.</li>
+<li>Sorties HTML, Excel, JSON, cockpit et synoptique 3D ; compagnon de bureau Windows à côté de PVsyst, avec des cours animés.</li>
+<li>Confidentiel par conception (pseudonymes HMAC-SHA256, table de correspondance chiffrée AES-256-GCM) ; 587 tests automatisés, mypy --strict, ruff, intégration continue.</li>
+</ul>
+<p><strong>Technologies</strong> : Python, pydantic, Typer, PDFium, pdfplumber, pypdf, openpyxl, cryptography, tkinter, mypy, pytest</p>
+<p>Page détaillée : <a href="pv-sentinel.html">https://bricerigourd.github.io/Portfolio-Rigourd-Brice/pv-sentinel.html</a></p>
+</section>
 <section class="project" aria-label="Agent de combat entraîné en simulation (terrain d'étude : AION 2)">
 <h4>Agent de combat entraîné en simulation (terrain d'étude : AION 2)</h4>
 <p class="meta">Octobre 2026, en cours</p>
@@ -402,7 +418,7 @@ footer b{color:#F2F2EE}
 <h2>Compétences</h2>
 <dl>
 <dt>Énergie</dt><dd>PVsyst, productible photovoltaïque, WAsP, windPRO, bridage chiroptères, raccordement au réseau, Caparéseau, S3REnR, 3E SynaptiQ, performance ratio, Global Mapper, HOMER Pro</dd>
-<dt>Python</dt><dd>pandas, openpyxl, asyncio, concurrent.futures, regex, logging, packaging</dd>
+<dt>Python</dt><dd>pandas, openpyxl, asyncio, concurrent.futures, regex, logging, packaging, pydantic, Typer</dd>
 <dt>Applications desktop</dt><dd>PySide6, QML, Tkinter, threads et signaux, PyInstaller</dd>
 <dt>Extraction de documents</dt><dd>pypdf, pdfplumber, PyMuPDF, motifs bilingues, rapports d'erreurs</dd>
 <dt>API et réseau</dt><dd>REST, JWT, MSAL, back-off exponentiel, cache TTL, limitation de débit, Selenium</dd>
@@ -450,6 +466,7 @@ footer b{color:#F2F2EE}
 <li><a href="energiter.html">Projet 03 · Outil d'étude de raccordement (Energiter)</a></li>
 <li><a href="plasmacraft.html">Projet 04 · PlasmaCraft</a></li>
 <li><a href="labo.html">Labo et compétences</a></li>
+<li><a href="pv-sentinel.html">Labo · PV-Sentinel, contrôle qualité des études PVsyst</a></li>
 <li><a href="labo-aion.html">Labo · Agent AION 2</a></li>
 <li><a href="labo-pulse.html">Labo · Pulse</a></li>
 <li><a href="labo-pico.html">Labo · Pico 2 W</a></li>
@@ -457,7 +474,7 @@ footer b{color:#F2F2EE}
 <li><a href="parcours.html">Parcours, documents et contact</a></li>
 </ul>
 
-<p class="small">Mise à jour : octobre 2026. Toutes les informations proviennent des pages publiées du portfolio.</p>
+<p class="small">Mise à jour : décembre 2026. Toutes les informations proviennent des pages publiées du portfolio.</p>
 </main>
 <footer><div><b>© 2026 Brice Rigourd</b><span>Version texte du portfolio pour les IA et les ATS.</span></div></footer>
 </body>

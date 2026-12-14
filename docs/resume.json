@@ -148,7 +148,9 @@
         "concurrent.futures",
         "regex",
         "logging",
-        "packaging"
+        "packaging",
+        "pydantic",
+        "Typer"
       ]
     },
     {
@@ -398,6 +400,33 @@
       "type": "professional"
     },
     {
+      "name": "PV-Sentinel, contrôle qualité automatique des études PVsyst",
+      "description": "Outil indépendant qui lit les rapports PVsyst en PDF, en extrait toutes les hypothèses et repère les études fausses avant qu'elles ne faussent la production attendue d'une centrale.",
+      "highlights": [
+        "Lecture des rapports PVsyst 7.0 à 8, en français et en anglais : plus de 150 champs, jusqu'à 25 sous-champs, orientations mixtes, trackers et bifacial ; trois moteurs PDF (PDFium, pdfplumber, pypdf).",
+        "83 contrôles en 10 familles, chacun avec une référence (aide PVsyst 8, IEC 61724, IEC 62548, IEC 61853, EN 50530, NF C 15-100, UTE C15-712-1, IEA PVPS Task 13) et l'endroit où corriger dans PVsyst ; recalculs physiques indépendants.",
+        "Testé en local sur un corpus privé de vrais rapports, jamais publié ; environ 36 ms pour lire un rapport de 8 pages, 600 rapports contrôlés en 15 s sur 2 cœurs.",
+        "Sorties HTML, Excel, JSON, cockpit et synoptique 3D ; compagnon de bureau Windows à côté de PVsyst, avec des cours animés.",
+        "Confidentiel par conception (pseudonymes HMAC-SHA256, table de correspondance chiffrée AES-256-GCM) ; 587 tests automatisés, mypy --strict, ruff, intégration continue."
+      ],
+      "keywords": [
+        "Python",
+        "pydantic",
+        "Typer",
+        "PDFium",
+        "pdfplumber",
+        "pypdf",
+        "openpyxl",
+        "cryptography",
+        "tkinter",
+        "mypy",
+        "pytest"
+      ],
+      "startDate": "2026-10",
+      "url": "https://bricerigourd.github.io/Portfolio-Rigourd-Brice/pv-sentinel.html",
+      "type": "personal"
+    },
+    {
       "name": "Agent de combat entraîné en simulation (terrain d'étude : AION 2)",
       "description": "Agent qui lit l'écran du jeu et décide de chaque action, entraîné d'abord par imitation puis dans une arène simulée.",
       "highlights": [
@@ -483,7 +512,7 @@
   "meta": {
     "canonical": "https://bricerigourd.github.io/Portfolio-Rigourd-Brice/resume.json",
     "version": "v1.0.0",
-    "lastModified": "2026-10-30",
+    "lastModified": "2026-12-14",
     "availability": "Disponible",
     "contract": "CDI ou VIE",
     "mobility": "France et international",

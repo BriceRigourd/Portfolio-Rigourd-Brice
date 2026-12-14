@@ -1,6 +1,6 @@
 {
   "site": "https://bricerigourd.github.io/Portfolio-Rigourd-Brice/",
-  "updated": "2026-10-30",
+  "updated": "2026-12-14",
   "name": "Brice Rigourd",
   "email": "rigourdbrice@gmail.com",
   "linkedin": "https://www.linkedin.com/in/brice-rigourd-a2359a223/",
@@ -8,7 +8,7 @@
   "region": "Occitanie",
   "countryCode": "FR",
   "fr": {
-    "updatedLabel": "octobre 2026",
+    "updatedLabel": "décembre 2026",
     "label": "Ingénieur énergie et développeur Python",
     "headline": "Ingénieur énergie (photovoltaïque, éolien, raccordement au réseau) qui développe en Python les outils qui remplacent le travail manuel des équipes techniques.",
     "location": "Toulouse, France",
@@ -149,6 +149,34 @@
     ],
     "personalProjects": [
       {
+        "name": "PV-Sentinel, contrôle qualité automatique des études PVsyst",
+        "period": "Depuis octobre 2026, en cours (version 0.1)",
+        "startDate": "2026-10",
+        "page": "pv-sentinel.html",
+        "featured": true,
+        "summary": "Outil indépendant qui lit les rapports PVsyst en PDF, en extrait toutes les hypothèses et repère les études fausses avant qu'elles ne faussent la production attendue d'une centrale.",
+        "highlights": [
+          "Lecture des rapports PVsyst 7.0 à 8, en français et en anglais : plus de 150 champs, jusqu'à 25 sous-champs, orientations mixtes, trackers et bifacial ; trois moteurs PDF (PDFium, pdfplumber, pypdf).",
+          "83 contrôles en 10 familles, chacun avec une référence (aide PVsyst 8, IEC 61724, IEC 62548, IEC 61853, EN 50530, NF C 15-100, UTE C15-712-1, IEA PVPS Task 13) et l'endroit où corriger dans PVsyst ; recalculs physiques indépendants.",
+          "Testé en local sur un corpus privé de vrais rapports, jamais publié ; environ 36 ms pour lire un rapport de 8 pages, 600 rapports contrôlés en 15 s sur 2 cœurs.",
+          "Sorties HTML, Excel, JSON, cockpit et synoptique 3D ; compagnon de bureau Windows à côté de PVsyst, avec des cours animés.",
+          "Confidentiel par conception (pseudonymes HMAC-SHA256, table de correspondance chiffrée AES-256-GCM) ; 587 tests automatisés, mypy --strict, ruff, intégration continue."
+        ],
+        "technologies": [
+          "Python",
+          "pydantic",
+          "Typer",
+          "PDFium",
+          "pdfplumber",
+          "pypdf",
+          "openpyxl",
+          "cryptography",
+          "tkinter",
+          "mypy",
+          "pytest"
+        ]
+      },
+      {
         "name": "Agent de combat entraîné en simulation (terrain d'étude : AION 2)",
         "period": "Octobre 2026, en cours",
         "startDate": "2026-10",
@@ -212,7 +240,7 @@
     ],
     "skills": [
       {"name": "Énergie", "keywords": ["PVsyst", "productible photovoltaïque", "WAsP", "windPRO", "bridage chiroptères", "raccordement au réseau", "Caparéseau", "S3REnR", "3E SynaptiQ", "performance ratio", "Global Mapper", "HOMER Pro"]},
-      {"name": "Python", "keywords": ["pandas", "openpyxl", "asyncio", "concurrent.futures", "regex", "logging", "packaging"]},
+      {"name": "Python", "keywords": ["pandas", "openpyxl", "asyncio", "concurrent.futures", "regex", "logging", "packaging", "pydantic", "Typer"]},
       {"name": "Applications desktop", "keywords": ["PySide6", "QML", "Tkinter", "threads et signaux", "PyInstaller"]},
       {"name": "Extraction de documents", "keywords": ["pypdf", "pdfplumber", "PyMuPDF", "motifs bilingues", "rapports d'erreurs"]},
       {"name": "API et réseau", "keywords": ["REST", "JWT", "MSAL", "back-off exponentiel", "cache TTL", "limitation de débit", "Selenium"]},
@@ -246,6 +274,7 @@
       {"name": "Projet 03 · Outil d'étude de raccordement (Energiter)", "path": "energiter.html"},
       {"name": "Projet 04 · PlasmaCraft", "path": "plasmacraft.html"},
       {"name": "Labo et compétences", "path": "labo.html"},
+      {"name": "Labo · PV-Sentinel, contrôle qualité des études PVsyst", "path": "pv-sentinel.html"},
       {"name": "Labo · Agent AION 2", "path": "labo-aion.html"},
       {"name": "Labo · Pulse", "path": "labo-pulse.html"},
       {"name": "Labo · Pico 2 W", "path": "labo-pico.html"},
@@ -254,7 +283,7 @@
     ]
   },
   "en": {
-    "updatedLabel": "October 2026",
+    "updatedLabel": "December 2026",
     "label": "Energy engineer and Python developer",
     "headline": "Energy engineer (solar PV, wind, grid connection) who builds the Python tools that replace manual work for technical teams.",
     "location": "Toulouse, France",
@@ -395,6 +424,34 @@
     ],
     "personalProjects": [
       {
+        "name": "PV-Sentinel, automated quality control for PVsyst studies",
+        "period": "Since October 2026, in progress (version 0.1)",
+        "startDate": "2026-10",
+        "page": "pv-sentinel.html",
+        "featured": true,
+        "summary": "Independent tool that reads PVsyst PDF reports, extracts every assumption and flags wrong studies before they skew a plant's expected yield.",
+        "highlights": [
+          "Reads PVsyst 7.0 to 8 reports, in French and English: over 150 fields, up to 25 sub-arrays, mixed orientations, trackers and bifacial; three PDF engines (PDFium, pdfplumber, pypdf).",
+          "83 checks in 10 families, each with a reference (PVsyst 8 help, IEC 61724, IEC 62548, IEC 61853, EN 50530, NF C 15-100, UTE C15-712-1, IEA PVPS Task 13) and where to fix it in PVsyst; independent physical recalculations.",
+          "Tested locally on a private corpus of real reports, never published; about 36 ms to read an 8-page report, 600 reports checked in 15 s on 2 cores.",
+          "HTML, Excel, JSON, cockpit and 3D synoptic outputs; a Windows desktop companion next to PVsyst, with animated lessons.",
+          "Confidential by design (HMAC-SHA256 pseudonyms, AES-256-GCM encrypted correspondence table); 587 automated tests, mypy --strict, ruff, continuous integration."
+        ],
+        "technologies": [
+          "Python",
+          "pydantic",
+          "Typer",
+          "PDFium",
+          "pdfplumber",
+          "pypdf",
+          "openpyxl",
+          "cryptography",
+          "tkinter",
+          "mypy",
+          "pytest"
+        ]
+      },
+      {
         "name": "Combat agent trained in simulation (test bed: AION 2)",
         "period": "October 2026, in progress",
         "startDate": "2026-10",
@@ -458,7 +515,7 @@
     ],
     "skills": [
       {"name": "Energy", "keywords": ["PVsyst", "PV yield assessment", "WAsP", "windPRO", "bat curtailment", "grid connection", "Caparéseau", "S3REnR", "3E SynaptiQ", "performance ratio", "Global Mapper", "HOMER Pro"]},
-      {"name": "Python", "keywords": ["pandas", "openpyxl", "asyncio", "concurrent.futures", "regex", "logging", "packaging"]},
+      {"name": "Python", "keywords": ["pandas", "openpyxl", "asyncio", "concurrent.futures", "regex", "logging", "packaging", "pydantic", "Typer"]},
       {"name": "Desktop applications", "keywords": ["PySide6", "QML", "Tkinter", "threads and signals", "PyInstaller"]},
       {"name": "Document extraction", "keywords": ["pypdf", "pdfplumber", "PyMuPDF", "bilingual patterns", "error reports"]},
       {"name": "APIs and networking", "keywords": ["REST", "JWT", "MSAL", "exponential back-off", "TTL cache", "rate limiting", "Selenium"]},
@@ -492,6 +549,7 @@
       {"name": "Project 03 · Grid connection study tool (Energiter)", "path": "energiter.html"},
       {"name": "Project 04 · PlasmaCraft", "path": "plasmacraft.html"},
       {"name": "Lab and skills", "path": "labo.html"},
+      {"name": "Lab · PV-Sentinel, PVsyst quality control", "path": "pv-sentinel.html"},
       {"name": "Lab · AION 2 agent", "path": "labo-aion.html"},
       {"name": "Lab · Pulse", "path": "labo-pulse.html"},
       {"name": "Lab · Pico 2 W", "path": "labo-pico.html"},

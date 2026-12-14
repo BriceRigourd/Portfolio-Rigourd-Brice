@@ -19,7 +19,7 @@ docs/             site généré (ne pas modifier à la main)
 ```
 
 Pages produites : `docs/index.html`, `amarenco.html`, `controle-qualite.html`, `energiter.html`, `plasmacraft.html`, `labo.html`,
-`labo-kidsvid.html`, `labo-aion.html`, `labo-pico.html`, `labo-pulse.html`, `parcours.html`, `ia.html`,
+`labo-kidsvid.html`, `labo-aion.html`, `labo-pico.html`, `labo-pulse.html`, `parcours.html`, `pv-sentinel.html`, `ia.html`,
 et les mêmes sous `docs/en/`. Pour les IA et les ATS : `docs/llms.txt`, `llms-full.txt` et `resume.json`
 (ces deux derniers aussi sous `docs/en/`). Quand une information du profil change, mettre à jour
 `source/ia/profil.json` en plus des planches (et le dossier caché de l'accueil). Les planches « Mobile » du canvas ne sont pas converties :

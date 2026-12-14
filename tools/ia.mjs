@@ -171,7 +171,12 @@ function llmsIndex(P) {
   const fr = P.fr, en = P.en;
   const u = (lang, f) => siteUrl(P, lang, f);
   const pro = fr.work.flatMap((w) => w.projects.map((p) => `- [${p.name}](${u('fr', p.page)}) : ${p.summary}`));
-  const perso = fr.personalProjects.map((p) => `- [${p.name}](${u('fr', p.page)}) : ${p.summary}`);
+  // Un projet personnel marqué « featured » a sa propre section, avant les projets secondaires.
+  const featured = fr.personalProjects.flatMap((p, i) => p.featured ? [
+    `- [${p.name}](${u('fr', p.page)}) : ${p.summary}`,
+    `- [${en.personalProjects[i].name}](${u('en', p.page)}): ${en.personalProjects[i].summary}`
+  ] : []);
+  const perso = fr.personalProjects.filter((p) => !p.featured).map((p) => `- [${p.name}](${u('fr', p.page)}) : ${p.summary}`);
   return [
     `# ${P.name}`,
     '',
@@ -192,6 +197,7 @@ function llmsIndex(P) {
     '',
     ...pro,
     '',
+    ...(featured.length ? ['## Projet indépendant / Independent project', '', ...featured, ''] : []),
     '## Contact',
     '',
     `- E-mail : ${P.email}`,

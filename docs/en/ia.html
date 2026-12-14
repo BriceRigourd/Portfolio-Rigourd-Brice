@@ -47,7 +47,7 @@ footer b{color:#F2F2EE}
   "@type": "ProfilePage",
   "url": "https://bricerigourd.github.io/Portfolio-Rigourd-Brice/en/ia.html",
   "inLanguage": "en",
-  "dateModified": "2026-10-30",
+  "dateModified": "2026-12-14",
   "mainEntity": {
     "@type": "Person",
     "name": "Brice Rigourd",
@@ -140,6 +140,8 @@ footer b{color:#F2F2EE}
       "regex",
       "logging",
       "packaging",
+      "pydantic",
+      "Typer",
       "PySide6",
       "QML",
       "Tkinter",
@@ -339,6 +341,20 @@ footer b{color:#F2F2EE}
 </article>
 
 <h2>Personal projects (Lab)</h2>
+<section class="project" aria-label="PV-Sentinel, automated quality control for PVsyst studies">
+<h4>PV-Sentinel, automated quality control for PVsyst studies</h4>
+<p class="meta">Since October 2026, in progress (version 0.1)</p>
+<p>Independent tool that reads PVsyst PDF reports, extracts every assumption and flags wrong studies before they skew a plant's expected yield.</p>
+<ul>
+<li>Reads PVsyst 7.0 to 8 reports, in French and English: over 150 fields, up to 25 sub-arrays, mixed orientations, trackers and bifacial; three PDF engines (PDFium, pdfplumber, pypdf).</li>
+<li>83 checks in 10 families, each with a reference (PVsyst 8 help, IEC 61724, IEC 62548, IEC 61853, EN 50530, NF C 15-100, UTE C15-712-1, IEA PVPS Task 13) and where to fix it in PVsyst; independent physical recalculations.</li>
+<li>Tested locally on a private corpus of real reports, never published; about 36 ms to read an 8-page report, 600 reports checked in 15 s on 2 cores.</li>
+<li>HTML, Excel, JSON, cockpit and 3D synoptic outputs; a Windows desktop companion next to PVsyst, with animated lessons.</li>
+<li>Confidential by design (HMAC-SHA256 pseudonyms, AES-256-GCM encrypted correspondence table); 587 automated tests, mypy --strict, ruff, continuous integration.</li>
+</ul>
+<p><strong>Technologies</strong>: Python, pydantic, Typer, PDFium, pdfplumber, pypdf, openpyxl, cryptography, tkinter, mypy, pytest</p>
+<p>Detailed page: <a href="pv-sentinel.html">https://bricerigourd.github.io/Portfolio-Rigourd-Brice/en/pv-sentinel.html</a></p>
+</section>
 <section class="project" aria-label="Combat agent trained in simulation (test bed: AION 2)">
 <h4>Combat agent trained in simulation (test bed: AION 2)</h4>
 <p class="meta">October 2026, in progress</p>
@@ -402,7 +418,7 @@ footer b{color:#F2F2EE}
 <h2>Skills</h2>
 <dl>
 <dt>Energy</dt><dd>PVsyst, PV yield assessment, WAsP, windPRO, bat curtailment, grid connection, Caparéseau, S3REnR, 3E SynaptiQ, performance ratio, Global Mapper, HOMER Pro</dd>
-<dt>Python</dt><dd>pandas, openpyxl, asyncio, concurrent.futures, regex, logging, packaging</dd>
+<dt>Python</dt><dd>pandas, openpyxl, asyncio, concurrent.futures, regex, logging, packaging, pydantic, Typer</dd>
 <dt>Desktop applications</dt><dd>PySide6, QML, Tkinter, threads and signals, PyInstaller</dd>
 <dt>Document extraction</dt><dd>pypdf, pdfplumber, PyMuPDF, bilingual patterns, error reports</dd>
 <dt>APIs and networking</dt><dd>REST, JWT, MSAL, exponential back-off, TTL cache, rate limiting, Selenium</dd>
@@ -450,6 +466,7 @@ footer b{color:#F2F2EE}
 <li><a href="energiter.html">Project 03 · Grid connection study tool (Energiter)</a></li>
 <li><a href="plasmacraft.html">Project 04 · PlasmaCraft</a></li>
 <li><a href="labo.html">Lab and skills</a></li>
+<li><a href="pv-sentinel.html">Lab · PV-Sentinel, PVsyst quality control</a></li>
 <li><a href="labo-aion.html">Lab · AION 2 agent</a></li>
 <li><a href="labo-pulse.html">Lab · Pulse</a></li>
 <li><a href="labo-pico.html">Lab · Pico 2 W</a></li>
@@ -457,7 +474,7 @@ footer b{color:#F2F2EE}
 <li><a href="parcours.html">Background, documents and contact</a></li>
 </ul>
 
-<p class="small">Last updated: October 2026. All information comes from the published pages of the portfolio.</p>
+<p class="small">Last updated: December 2026. All information comes from the published pages of the portfolio.</p>
 </main>
 <footer><div><b>© 2026 Brice Rigourd</b><span>Plain-text version of the portfolio for AI and ATS.</span></div></footer>
 </body>

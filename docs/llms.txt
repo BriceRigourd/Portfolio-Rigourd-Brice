@@ -20,6 +20,11 @@ Portfolio bilingue (français et anglais). Le profil complet existe en Markdown,
 - [Outil d'étude de raccordement au réseau (sujet du mémoire de Master)](https://bricerigourd.github.io/Portfolio-Rigourd-Brice/energiter.html) : Trouver le poste source le plus intéressant pour raccorder un parc éolien ou solaire, à partir des données publiques du réseau.
 - [PlasmaCraft, logiciel de création de recettes](https://bricerigourd.github.io/Portfolio-Rigourd-Brice/plasmacraft.html) : Logiciel Excel/VBA de création de recettes pour l'automate de la machine, conçu de A à Z.
 
+## Projet indépendant / Independent project
+
+- [PV-Sentinel, contrôle qualité automatique des études PVsyst](https://bricerigourd.github.io/Portfolio-Rigourd-Brice/pv-sentinel.html) : Outil indépendant qui lit les rapports PVsyst en PDF, en extrait toutes les hypothèses et repère les études fausses avant qu'elles ne faussent la production attendue d'une centrale.
+- [PV-Sentinel, automated quality control for PVsyst studies](https://bricerigourd.github.io/Portfolio-Rigourd-Brice/en/pv-sentinel.html): Independent tool that reads PVsyst PDF reports, extracts every assumption and flags wrong studies before they skew a plant's expected yield.
+
 ## Contact
 
 - E-mail : rigourdbrice@gmail.com
