@@ -18,7 +18,7 @@
       "title": "02 · Amarenco project (EN)",
       "w": 1440,
       "x": 1520,
-      "y": 14700
+      "y": 15500
     },
     "Energiter.dc.html": {
       "expand": "fill",
@@ -36,7 +36,7 @@
       "title": "03 · Energiter project (EN)",
       "w": 1440,
       "x": 3040,
-      "y": 14700
+      "y": 15500
     },
     "Labo.dc.html": {
       "expand": "fill",
@@ -52,7 +52,7 @@
       "title": "05 · Lab and skills (EN)",
       "w": 1440,
       "x": 6080,
-      "y": 14700
+      "y": 15500
     },
     "LaboAion.dc.html": {
       "expand": "fill",
@@ -68,7 +68,7 @@
       "title": "07 · Lab — AION 2 agent (EN)",
       "w": 1440,
       "x": 9120,
-      "y": 14700
+      "y": 15500
     },
     "LaboKidsVid.dc.html": {
       "expand": "fill",
@@ -84,7 +84,7 @@
       "title": "06 · Lab — KidsVid (EN)",
       "w": 1440,
       "x": 7600,
-      "y": 14700
+      "y": 15500
     },
     "LaboPico.dc.html": {
       "expand": "fill",
@@ -100,7 +100,7 @@
       "title": "08 · Lab — Pico 2 W (EN)",
       "w": 1440,
       "x": 10640,
-      "y": 14700
+      "y": 15500
     },
     "LaboPulse.dc.html": {
       "expand": "fill",
@@ -116,7 +116,7 @@
       "title": "09 · Lab — Pulse (EN)",
       "w": 1440,
       "x": 12160,
-      "y": 14700
+      "y": 15500
     },
     "Main.dc.html": {
       "expand": "fill",
@@ -134,7 +134,7 @@
       "title": "01 · Home (EN)",
       "w": 1440,
       "x": 0,
-      "y": 14700
+      "y": 15500
     },
     "Mobile.dc.html": {
       "h": 6400,
@@ -148,7 +148,7 @@
       "title": "Mobile · Home at 390 px (EN)",
       "w": 390,
       "x": 15200,
-      "y": 14700
+      "y": 15500
     },
     "Parcours.dc.html": {
       "expand": "fill",
@@ -164,7 +164,7 @@
       "title": "10 · Background, documents, contact (EN)",
       "w": 1440,
       "x": 13680,
-      "y": 14700
+      "y": 15500
     },
     "PlasmaCraft.dc.html": {
       "expand": "fill",
@@ -182,7 +182,7 @@
       "title": "04 · PlasmaCraft project (EN)",
       "w": 1440,
       "x": 4560,
-      "y": 14700
+      "y": 15500
     },
     "AmarencoAudit.dc.html": {
       "expand": "fill",
@@ -200,11 +200,11 @@
       "title": "02 bis · PVsyst ↔ SynaptiQ quality control (EN)",
       "w": 1440,
       "x": 15680,
-      "y": 14700
+      "y": 15500
     },
     "PvSentinel.dc.html": {
       "expand": "fill",
-      "h": 14100,
+      "h": 14900,
       "title": "11 · PV-Sentinel, contrôle qualité des études PVsyst",
       "w": 1440,
       "x": 17200,
@@ -212,11 +212,11 @@
     },
     "PvSentinelEN.dc.html": {
       "expand": "fill",
-      "h": 13800,
+      "h": 14600,
       "title": "11 · PV-Sentinel, PVsyst quality control (EN)",
       "w": 1440,
       "x": 17200,
-      "y": 14700
+      "y": 15500
     }
   },
   "createdOnFiles": {
@@ -242,7 +242,7 @@
       "text": "Portfolio Brice Rigourd — English version",
       "w": 240,
       "x": 0,
-      "y": 14380
+      "y": 15180
     }
   },
   "order": [
