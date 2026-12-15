@@ -3,6 +3,7 @@
  *   - « Copier l'adresse » copie l'e-mail du lien mailto voisin ;
  *   - un bouton qui contient une image (couvertures des documents) l'affiche en grand ;
  *   - un bouton data-embed-src charge une démo autonome (synoptique 3D) à sa place.
+ *   - une vidéo data-autoplay se lit en boucle, muette, quand elle est à l'écran.
  */
 (function () {
   'use strict';
@@ -47,7 +48,7 @@
   }
 
   var dialog = null;
-  function openImage(src, label) {
+  function openImage(src, label, wide) {
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.setAttribute('style', 'max-width: min(92vw, 900px); max-height: 92vh; padding: 0; border: 1.5px solid #111412; background: #F2F2EE; box-shadow: 14px 14px 0 #FCCA21; overflow: auto');
@@ -62,6 +63,8 @@
       document.head.appendChild(style);
       document.body.appendChild(dialog);
     }
+    // Captures d'écran denses (data-zoom-wide) : agrandies jusqu'à 1600 px au lieu de 900.
+    dialog.style.maxWidth = wide ? 'min(96vw, 1600px)' : 'min(92vw, 900px)';
     var img = dialog.querySelector('img');
     img.src = src;
     img.alt = label || '';
@@ -98,10 +101,39 @@
     var img = btn.querySelector('img');
     if (img) {
       btn.addEventListener('click', (function (b, im) {
-        return function () { openImage(im.currentSrc || im.src, documentName(b.getAttribute('aria-label'))); };
+        return function () { openImage(im.currentSrc || im.src, documentName(b.getAttribute('aria-label')), b.hasAttribute('data-zoom-wide')); };
       })(btn, img));
     } else if (/copier|copy/i.test(btn.textContent)) {
       setupCopy(btn);
+    }
+  }
+
+  // Vidéos muettes marquées data-autoplay : lues en boucle seulement quand elles sont à l'écran,
+  // mises en pause en sortant, et jamais lancées seules si l'utilisateur préfère réduire les animations.
+  var autoplay = document.querySelectorAll('video[data-autoplay]');
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (autoplay.length && !calm && 'IntersectionObserver' in window) {
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) {
+          if (!v.hasAttribute('data-user-paused')) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        } else if (!v.paused) {
+          v.setAttribute('data-auto-paused', '');
+          v.pause();
+        }
+      });
+    }, { threshold: 0.4 });
+    for (var k = 0; k < autoplay.length; k++) {
+      var v = autoplay[k];
+      v.muted = true;
+      // Une pause demandée par l'utilisateur est respectée : la vidéo ne repart plus toute seule.
+      v.addEventListener('pause', function () {
+        if (this.hasAttribute('data-auto-paused')) this.removeAttribute('data-auto-paused');
+        else if (!this.ended) this.setAttribute('data-user-paused', '');
+      });
+      v.addEventListener('play', function () { this.removeAttribute('data-user-paused'); });
+      watcher.observe(v);
     }
   }
 })();
